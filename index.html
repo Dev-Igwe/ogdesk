@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050505" />
+  <title>OGDesk — 1200×630 Preview & Meta Tag Generator</title>
+  <meta name="description" content="Zero-bloat, mobile-first Open Graph (1200×630) preview card and meta tag generator with instant client-side PNG export." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#050505',
+            surface: '#0C0C0C',
+            panel: '#131313',
+            line: '#242424',
+            accent: '#10B981',
+            gold: '#D4AF37',
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { border-radius: 0px !important; }
+    body { background: #050505; color: #F5F5F5; -webkit-tap-highlight-color: transparent; }
+    select { appearance: none; -webkit-appearance: none; }
+    canvas { display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased flex flex-col items-center px-3 py-4">
+  <main class="w-full max-w-md space-y-3">
+    <!-- Header -->
+    <header class="flex items-center justify-between border-b border-line pb-2">
+      <div class="flex items-center gap-2">
+        <span class="h-2 w-2 bg-accent shrink-0"></span>
+        <h1 class="text-sm font-mono font-bold tracking-wider uppercase text-white">OGDesk</h1>
+        <span class="text-[10px] font-mono text-neutral-500">1200×630</span>
+      </div>
+      <button id="resetBtn" type="button"
+        class="border border-line bg-surface px-2.5 py-1 text-[10px] font-mono uppercase text-neutral-400 hover:text-white hover:border-neutral-500">
+        Reset
+      </button>
+    </header>
+
+    <!-- Live Canvas Preview -->
+    <section class="border border-accent/60 bg-surface p-1.5">
+      <canvas id="ogCanvas" width="1200" height="630"></canvas>
+    </section>
+
+    <!-- Primary Actions -->
+    <div class="grid grid-cols-2 gap-1.5">
+      <button id="downloadBtn" type="button"
+        class="bg-white text-black font-mono text-[11px] uppercase font-bold py-2.5 active:scale-[0.99] transition">
+        Download PNG
+      </button>
+      <button id="copyMetaBtn" type="button"
+        class="border border-accent bg-obsidian text-accent font-mono text-[11px] uppercase font-bold py-2.5 active:scale-[0.99] transition">
+        Copy Meta Tags
+      </button>
+    </div>
+
+    <!-- Theme & Layout Selector -->
+    <section class="border border-line bg-surface p-2.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[9px] font-mono uppercase text-neutral-500">Theme</span>
+        <span id="themeName" class="text-[9px] font-mono uppercase text-accent">Emerald</span>
+      </div>
+      <div class="grid grid-cols-5 gap-1" id="themeBar">
+        <button type="button" data-theme="emerald" class="theme-btn border border-accent bg-obsidian py-1.5 text-[9px] font-mono uppercase text-accent font-bold">Emr</button>
+        <button type="button" data-theme="gold" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-gold">Gld</button>
+        <button type="button" data-theme="mono" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-neutral-300">Wht</button>
+        <button type="button" data-theme="cyan" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-sky-400">Cyn</button>
+        <button type="button" data-theme="rose" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-rose-400">Rse</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1 pt-1" id="layoutBar">
+        <button type="button" data-layout="split" class="layout-btn border border-accent bg-white text-black py-1.5 text-[10px] font-mono uppercase font-bold">Split Card</button>
+        <button type="button" data-layout="center" class="layout-btn border border-line bg-obsidian text-neutral-400 py-1.5 text-[10px] font-mono uppercase">Centered</button>
+      </div>
+    </section>
+
+    <!-- Text Controls -->
+    <section class="border border-line bg-surface p-2.5 space-y-2">
+      <div class="grid grid-cols-2 gap-1.5">
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Brand / Eyebrow</label>
+          <input id="brand" type="text" value="OGDESK"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Credit</label>
+          <input id="credit" type="text" value="© Igwe"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Headline Line 1</label>
+        <input id="title1" type="text" value="SHIP FASTER."
+          class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Headline Line 2 (Accent)</label>
+        <input id="title2" type="text" value="LOOK SHARPER."
+          class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Subtitle</label>
+        <input id="subtitle" type="text" value="Zero-bloat 1200×630 link previews in your browser."
+          class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Domain / URL</label>
+          <input id="siteUrl" type="text" value="https://ogdesk.vercel.app"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Image Filename</label>
+          <input id="imgName" type="text" value="og-image.png"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Right-Side Stat Card Controls (for Split layout) -->
+    <section id="statControls" class="border border-line bg-surface p-2.5 space-y-2">
+      <div class="text-[9px] font-mono uppercase text-neutral-500">Split Card Block</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Metric Label</label>
+          <input id="cardLabel" type="text" value="EXPORT SPEC"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Hero Value</label>
+          <input id="cardValue" type="text" value="1200×630"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Meta 1</label>
+          <input id="cardMeta1" type="text" value="FORMAT: PNG"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Meta 2</label>
+          <input id="cardMeta2" type="text" value="MODE: OFFLINE"
+            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-line pt-2.5 pb-1 text-center text-[10px] font-mono text-neutral-500">
+      © Made by Igwe
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
