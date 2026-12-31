@@ -3,168 +3,414 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#050505" />
-  <title>OGDesk — 1200×630 Preview & Meta Tag Generator</title>
-  <meta name="description" content="Zero-bloat, mobile-first Open Graph (1200×630) preview card and meta tag generator with instant client-side PNG export." />
+  <meta name="theme-color" content="#09090B" />
+  <title>OGDesk — Social Card Studio</title>
+  <meta name="description" content="Mobile-first Open Graph (1200×630) studio with live X, WhatsApp, and Discord mockups plus instant PNG/JPEG export." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Crect x='7' y='9' width='18' height='14' rx='3' fill='none' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='14' r='2' fill='white'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          colors: {
-            obsidian: '#050505',
-            surface: '#0C0C0C',
-            panel: '#131313',
-            line: '#242424',
-            accent: '#10B981',
-            gold: '#D4AF37',
-          },
           fontFamily: {
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
           }
         }
       }
     }
   </script>
   <style>
-    * { border-radius: 0px !important; }
-    body { background: #050505; color: #F5F5F5; -webkit-tap-highlight-color: transparent; }
-    select { appearance: none; -webkit-appearance: none; }
+    html, body {
+      background-color: #09090B;
+      color: #F4F4F5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .studio-mat {
+      background-color: #0F0F13;
+      background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .ambient-bg {
+      background:
+        radial-gradient(600px circle at 10% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
+        radial-gradient(500px circle at 95% 5%, rgba(168, 85, 247, 0.12), transparent 55%),
+        #09090B;
+    }
+    input, textarea {
+      font-size: 14px;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(129, 140, 248, 0.75);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
     canvas { display: block; width: 100%; height: auto; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen font-sans antialiased flex flex-col items-center px-3 py-4">
-  <main class="w-full max-w-md space-y-3">
-    <!-- Header -->
-    <header class="flex items-center justify-between border-b border-line pb-2">
-      <div class="flex items-center gap-2">
-        <span class="h-2 w-2 bg-accent shrink-0"></span>
-        <h1 class="text-sm font-mono font-bold tracking-wider uppercase text-white">OGDesk</h1>
-        <span class="text-[10px] font-mono text-neutral-500">1200×630</span>
+<body class="ambient-bg min-h-screen font-sans antialiased flex flex-col items-center">
+  <div class="w-full max-w-lg min-h-screen flex flex-col px-3.5 pt-3 pb-24">
+
+    <!-- Studio Top Bar -->
+    <header class="flex items-center justify-between py-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+            <circle cx="8.5" cy="10" r="1.5"></circle>
+            <path d="M21 15l-5-5L5 19"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-[15px] font-bold tracking-tight text-white leading-none">OGDesk</h1>
+          <p class="text-[11px] text-zinc-400 mt-0.5 leading-none">Social Card Studio · 1200×630</p>
+        </div>
       </div>
-      <button id="resetBtn" type="button"
-        class="border border-line bg-surface px-2.5 py-1 text-[10px] font-mono uppercase text-neutral-400 hover:text-white hover:border-neutral-500">
+
+      <button id="resetBtn" type="button" aria-label="Reset studio"
+        class="h-8 px-3 rounded-full glass text-[11px] font-medium text-zinc-300 hover:text-white active:scale-95 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
         Reset
       </button>
     </header>
 
-    <!-- Live Canvas Preview -->
-    <section class="border border-accent/60 bg-surface p-1.5">
-      <canvas id="ogCanvas" width="1200" height="630"></canvas>
-    </section>
-
-    <!-- Primary Actions -->
-    <div class="grid grid-cols-2 gap-1.5">
-      <button id="downloadBtn" type="button"
-        class="bg-white text-black font-mono text-[11px] uppercase font-bold py-2.5 active:scale-[0.99] transition">
-        Download PNG
-      </button>
-      <button id="copyMetaBtn" type="button"
-        class="border border-accent bg-obsidian text-accent font-mono text-[11px] uppercase font-bold py-2.5 active:scale-[0.99] transition">
-        Copy Meta Tags
-      </button>
+    <!-- Preview Stage Switcher -->
+    <div id="stageTabs" class="grid grid-cols-4 gap-1 p-1 rounded-2xl glass mt-2">
+      <button type="button" data-stage="canvas" class="stage-tab py-1.5 rounded-xl text-[11px] font-semibold bg-white text-zinc-950 shadow-sm transition">Canvas</button>
+      <button type="button" data-stage="x" class="stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition">X Card</button>
+      <button type="button" data-stage="whatsapp" class="stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition">WhatsApp</button>
+      <button type="button" data-stage="discord" class="stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition">Discord</button>
     </div>
 
-    <!-- Theme & Layout Selector -->
-    <section class="border border-line bg-surface p-2.5 space-y-2">
-      <div class="flex items-center justify-between">
-        <span class="text-[9px] font-mono uppercase text-neutral-500">Theme</span>
-        <span id="themeName" class="text-[9px] font-mono uppercase text-accent">Emerald</span>
-      </div>
-      <div class="grid grid-cols-5 gap-1" id="themeBar">
-        <button type="button" data-theme="emerald" class="theme-btn border border-accent bg-obsidian py-1.5 text-[9px] font-mono uppercase text-accent font-bold">Emr</button>
-        <button type="button" data-theme="gold" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-gold">Gld</button>
-        <button type="button" data-theme="mono" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-neutral-300">Wht</button>
-        <button type="button" data-theme="cyan" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-sky-400">Cyn</button>
-        <button type="button" data-theme="rose" class="theme-btn border border-line bg-obsidian py-1.5 text-[9px] font-mono uppercase text-rose-400">Rse</button>
+    <!-- Pinned Preview Stage -->
+    <section class="studio-mat rounded-2xl border border-white/[0.08] p-3 mt-2.5 shadow-2xl shadow-black/50">
+      <!-- Raw 1200x630 Artboard -->
+      <div id="stageCanvas" class="rounded-xl overflow-hidden ring-1 ring-white/10 shadow-xl shadow-black/60">
+        <canvas id="ogCanvas" width="1200" height="630"></canvas>
       </div>
 
-      <div class="grid grid-cols-2 gap-1 pt-1" id="layoutBar">
-        <button type="button" data-layout="split" class="layout-btn border border-accent bg-white text-black py-1.5 text-[10px] font-mono uppercase font-bold">Split Card</button>
-        <button type="button" data-layout="center" class="layout-btn border border-line bg-obsidian text-neutral-400 py-1.5 text-[10px] font-mono uppercase">Centered</button>
-      </div>
-    </section>
-
-    <!-- Text Controls -->
-    <section class="border border-line bg-surface p-2.5 space-y-2">
-      <div class="grid grid-cols-2 gap-1.5">
-        <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Brand / Eyebrow</label>
-          <input id="brand" type="text" value="OGDESK"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+      <!-- X / Twitter Post Mockup -->
+      <div id="stageX" class="hidden bg-black rounded-2xl border border-zinc-800 p-3 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 shrink-0"></div>
+          <div class="leading-tight min-w-0">
+            <div class="text-[12px] font-bold text-white truncate">Builder Feed</div>
+            <div class="text-[11px] text-zinc-500 truncate">@you · Just now</div>
+          </div>
         </div>
-        <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Credit</label>
-          <input id="credit" type="text" value="© Igwe"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+        <p class="text-[12.5px] text-zinc-200 leading-snug">Just shipped something clean. Preview link below 👇</p>
+        <div class="relative rounded-2xl overflow-hidden border border-zinc-800">
+          <img id="mockImgX" alt="X preview" class="w-full h-auto block" />
+          <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between pointer-events-none">
+            <span id="mockTitleX" class="max-w-[78%] truncate px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[11px] font-medium text-white">OGDesk</span>
+          </div>
+        </div>
+        <div id="mockDomainX" class="text-[11px] text-zinc-500 -mt-1 truncate">From ogdesk.vercel.app</div>
+      </div>
+
+      <!-- WhatsApp Dark Bubble Mockup -->
+      <div id="stageWhatsapp" class="hidden bg-[#0B141A] rounded-2xl border border-white/[0.06] p-3 flex justify-end">
+        <div class="w-full max-w-[90%] rounded-2xl rounded-tr-sm bg-[#005C4B] p-1.5 shadow-md">
+          <div class="rounded-xl overflow-hidden bg-[#025144]">
+            <img id="mockImgWa" alt="WhatsApp preview" class="w-full h-auto block" />
+            <div class="px-2.5 py-2 space-y-0.5">
+              <div id="mockTitleWa" class="text-[12.5px] font-semibold text-white leading-tight line-clamp-2">OGDesk</div>
+              <div id="mockDescWa" class="text-[11px] text-emerald-100/75 leading-snug line-clamp-2">Description</div>
+              <div id="mockDomainWa" class="text-[10px] text-emerald-100/55 pt-0.5 truncate">ogdesk.vercel.app</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between px-1 pt-1.5">
+            <span id="mockUrlWa" class="text-[11px] text-[#53BDEB] underline truncate max-w-[82%]">https://ogdesk.vercel.app</span>
+            <span class="text-[9px] text-emerald-100/60 shrink-0">00:49</span>
+          </div>
         </div>
       </div>
 
-      <div>
-        <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Headline Line 1</label>
-        <input id="title1" type="text" value="SHIP FASTER."
-          class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
-      </div>
-
-      <div>
-        <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Headline Line 2 (Accent)</label>
-        <input id="title2" type="text" value="LOOK SHARPER."
-          class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
-      </div>
-
-      <div>
-        <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Subtitle</label>
-        <input id="subtitle" type="text" value="Zero-bloat 1200×630 link previews in your browser."
-          class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
-      </div>
-
-      <div class="grid grid-cols-2 gap-1.5">
-        <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Domain / URL</label>
-          <input id="siteUrl" type="text" value="https://ogdesk.vercel.app"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Image Filename</label>
-          <input id="imgName" type="text" value="og-image.png"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+      <!-- Discord Embed Mockup -->
+      <div id="stageDiscord" class="hidden bg-[#313338] rounded-2xl p-3 border border-white/[0.05]">
+        <div id="mockAccentDc" class="bg-[#2B2D31] rounded-lg border-l-4 border-indigo-500 p-3 space-y-1.5">
+          <div id="mockSiteDc" class="text-[10px] font-medium text-zinc-400">OGDesk</div>
+          <div id="mockTitleDc" class="text-[13px] font-semibold text-[#00A8FC] leading-snug">OGDesk</div>
+          <div id="mockDescDc" class="text-[11.5px] text-zinc-300 leading-snug line-clamp-2">Description</div>
+          <div class="rounded-md overflow-hidden mt-2">
+            <img id="mockImgDc" alt="Discord preview" class="w-full h-auto block" />
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Right-Side Stat Card Controls (for Split layout) -->
-    <section id="statControls" class="border border-line bg-surface p-2.5 space-y-2">
-      <div class="text-[9px] font-mono uppercase text-neutral-500">Split Card Block</div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Metric Label</label>
-          <input id="cardLabel" type="text" value="EXPORT SPEC"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+    <!-- Quick Presets Strip -->
+    <div id="presetBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5">
+      <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 shrink-0 pr-1">Presets</span>
+      <button type="button" data-preset="launch" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">App Launch</button>
+      <button type="button" data-preset="article" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">Essay / Post</button>
+      <button type="button" data-preset="portfolio" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">Portfolio</button>
+      <button type="button" data-preset="changelog" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">Release Note</button>
+    </div>
+
+    <!-- Inspector Panel Card -->
+    <section class="glass rounded-3xl overflow-hidden flex-1 flex flex-col">
+      <!-- Inspector Tabs -->
+      <nav id="inspectorTabs" class="grid grid-cols-4 border-b border-white/[0.08] bg-white/[0.015]">
+        <button type="button" data-tab="copy" class="insp-tab py-3 text-[12px] font-semibold text-white border-b-2 border-indigo-400 transition">Copy</button>
+        <button type="button" data-tab="style" class="insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition">Style</button>
+        <button type="button" data-tab="meta" class="insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition">Meta</button>
+        <button type="button" data-tab="export" class="insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition">Export</button>
+      </nav>
+
+      <!-- Tab: Copy -->
+      <div id="panelCopy" class="p-4 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="inBrand" class="block text-[11px] font-medium text-zinc-400 mb-1">Brand / Site</label>
+            <input id="inBrand" type="text" placeholder="OGDesk"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+          <div>
+            <label for="inBadge" class="block text-[11px] font-medium text-zinc-400 mb-1">Pill Badge</label>
+            <input id="inBadge" type="text" placeholder="NEW RELEASE"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
         </div>
+
         <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Hero Value</label>
-          <input id="cardValue" type="text" value="1200×630"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+          <label for="inHeadline" class="block text-[11px] font-medium text-zinc-400 mb-1">Headline <span class="text-zinc-500">(auto-wraps cleanly)</span></label>
+          <textarea id="inHeadline" rows="2" placeholder="Design link previews that actually stand out."
+            class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 resize-none transition"></textarea>
         </div>
+
         <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Meta 1</label>
-          <input id="cardMeta1" type="text" value="FORMAT: PNG"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+          <label for="inSubtitle" class="block text-[11px] font-medium text-zinc-400 mb-1">Subtitle</label>
+          <input id="inSubtitle" type="text" placeholder="Short description under the headline..."
+            class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
         </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="inAuthor" class="block text-[11px] font-medium text-zinc-400 mb-1">Author / Credit</label>
+            <input id="inAuthor" type="text" placeholder="by Igwe"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+          <div>
+            <label for="inCta" class="block text-[11px] font-medium text-zinc-400 mb-1">Corner Chip</label>
+            <input id="inCta" type="text" placeholder="Explore →"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+        </div>
+
+        <div id="metricRow" class="hidden grid grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.08]">
+          <div>
+            <label for="inMetricLabel" class="block text-[11px] font-medium text-zinc-400 mb-1">Side Card Label</label>
+            <input id="inMetricLabel" type="text" placeholder="EXPORT SPEC"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+          <div>
+            <label for="inMetricValue" class="block text-[11px] font-medium text-zinc-400 mb-1">Side Card Stat</label>
+            <input id="inMetricValue" type="text" placeholder="1200×630"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Style -->
+      <div id="panelStyle" class="hidden p-4 space-y-4">
         <div>
-          <label class="block text-[9px] font-mono uppercase text-neutral-500 mb-0.5">Meta 2</label>
-          <input id="cardMeta2" type="text" value="MODE: OFFLINE"
-            class="w-full bg-obsidian border border-line px-2 py-1.5 text-xs font-mono text-white focus:border-accent focus:outline-none" />
+          <span class="block text-[11px] font-medium text-zinc-400 mb-2">Layout Template</span>
+          <div id="templateGrid" class="grid grid-cols-2 gap-2">
+            <button type="button" data-tpl="aura" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
+              <div class="text-[12px] font-semibold text-white">Aura Glow</div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Ambient studio hero</div>
+            </button>
+            <button type="button" data-tpl="split" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
+              <div class="text-[12px] font-semibold text-white">Editorial Split</div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Text + feature card</div>
+            </button>
+            <button type="button" data-tpl="editorial" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
+              <div class="text-[12px] font-semibold text-white">Minimal Poster</div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Clean centered type</div>
+            </button>
+            <button type="button" data-tpl="frame" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
+              <div class="text-[12px] font-semibold text-white">App Frame</div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Browser card mockup</div>
+            </button>
+          </div>
         </div>
+
+        <div>
+          <span class="block text-[11px] font-medium text-zinc-400 mb-2">Color Palette</span>
+          <div id="paletteGrid" class="grid grid-cols-3 gap-2">
+            <button type="button" data-pal="iris" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 shrink-0"></span>
+              <span class="text-[11px] font-medium text-white truncate">Iris</span>
+            </button>
+            <button type="button" data-pal="sunset" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 shrink-0"></span>
+              <span class="text-[11px] font-medium text-white truncate">Sunset</span>
+            </button>
+            <button type="button" data-pal="slate" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-sky-400 to-indigo-400 shrink-0"></span>
+              <span class="text-[11px] font-medium text-white truncate">Cobalt</span>
+            </button>
+            <button type="button" data-pal="sage" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-emerald-400 to-teal-400 shrink-0"></span>
+              <span class="text-[11px] font-medium text-white truncate">Sage</span>
+            </button>
+            <button type="button" data-pal="arctic" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-zinc-100 to-blue-400 shrink-0 border border-white/20"></span>
+              <span class="text-[11px] font-medium text-white truncate">Arctic</span>
+            </button>
+            <button type="button" data-pal="paper" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-100 to-amber-600 shrink-0 border border-white/20"></span>
+              <span class="text-[11px] font-medium text-white truncate">Paper</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <span class="block text-[11px] font-medium text-zinc-400 mb-1.5">Typography</span>
+            <div id="fontBar" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/10">
+              <button type="button" data-font="sans" class="font-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Sans</button>
+              <button type="button" data-font="serif" class="font-btn py-1.5 rounded-lg text-[12px] font-serif transition">Serif</button>
+              <button type="button" data-font="mono" class="font-btn py-1.5 rounded-lg text-[10px] font-mono transition">Mono</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-[11px] font-medium text-zinc-400 mb-1.5">Texture</span>
+            <div id="bgBar" class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/10">
+              <button type="button" data-bg="orbs" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Orb</button>
+              <button type="button" data-bg="dots" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Dot</button>
+              <button type="button" data-bg="grid" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Grid</button>
+              <button type="button" data-bg="clean" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Flat</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Logo / Avatar Upload -->
+        <div class="flex items-center justify-between gap-3 rounded-2xl bg-zinc-900/80 border border-white/10 p-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="logoPreview" class="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-zinc-400 font-semibold">
+              LOGO
+            </div>
+            <div class="min-w-0">
+              <div class="text-[12px] font-medium text-white">Logo or Image</div>
+              <div id="logoStatus" class="text-[10px] text-zinc-400 truncate">Optional · stays on device</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label for="logoInput" class="cursor-pointer px-3 py-1.5 rounded-full bg-white text-zinc-950 text-[11px] font-semibold active:scale-95 transition">
+              Upload
+            </label>
+            <input id="logoInput" type="file" accept="image/*" class="hidden" />
+            <button id="clearLogoBtn" type="button" class="hidden px-2.5 py-1.5 rounded-full border border-white/15 text-[11px] text-zinc-300 hover:text-white">×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Meta Tags -->
+      <div id="panelMeta" class="hidden p-4 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="inUrl" class="block text-[11px] font-medium text-zinc-400 mb-1">Canonical URL</label>
+            <input id="inUrl" type="url" placeholder="https://myapp.vercel.app"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+          <div>
+            <label for="inImgName" class="block text-[11px] font-medium text-zinc-400 mb-1">Image Filename</label>
+            <input id="inImgName" type="text" placeholder="og-image.png"
+              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-[#0D0D12] border border-white/[0.08] overflow-hidden">
+          <div class="flex items-center justify-between px-3 py-2 border-b border-white/[0.07]">
+            <span class="text-[10px] font-mono text-zinc-400">&lt;head&gt; HTML snippet</span>
+            <button id="copyMetaInlineBtn" type="button" class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200">Copy</button>
+          </div>
+          <pre id="metaCode" class="p-3 text-[11px] font-mono text-zinc-300 leading-relaxed overflow-x-auto max-h-52"></pre>
+        </div>
+      </div>
+
+      <!-- Tab: Export -->
+      <div id="panelExport" class="hidden p-4 space-y-3">
+        <div class="rounded-2xl bg-zinc-900/80 border border-white/10 p-3 flex items-center justify-between">
+          <div>
+            <div class="text-[12px] font-semibold text-white">Output Spec</div>
+            <div class="text-[11px] text-zinc-400">1200 × 630 px · 1.91:1 ratio</div>
+          </div>
+          <div id="expFileSize" class="text-[11px] font-mono text-indigo-300 text-right">Calculating…</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="expPngBtn" type="button" class="py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[12px] font-semibold shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition">
+            Download PNG
+          </button>
+          <button id="expJpgBtn" type="button" class="py-3 rounded-2xl bg-white/[0.07] border border-white/10 text-white text-[12px] font-semibold hover:bg-white/10 active:scale-[0.98] transition">
+            Download JPG
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="expCopyImgBtn" type="button" class="py-2.5 rounded-2xl border border-white/10 text-zinc-200 text-[12px] font-medium hover:bg-white/[0.06] active:scale-[0.98] transition">
+            Copy Image
+          </button>
+          <button id="expCopyMetaBtn" type="button" class="py-2.5 rounded-2xl border border-white/10 text-zinc-200 text-[12px] font-medium hover:bg-white/[0.06] active:scale-[0.98] transition">
+            Copy Meta Tags
+          </button>
+        </div>
+
+        <p class="text-[11px] text-zinc-500 leading-relaxed pt-1">
+          Tip: Use <span class="text-zinc-300">JPG</span> if a preview file needs to stay lightweight for WhatsApp links; use <span class="text-zinc-300">PNG</span> for crisp flat graphics.
+        </p>
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="border-t border-line pt-2.5 pb-1 text-center text-[10px] font-mono text-neutral-500">
+    <footer class="pt-4 pb-1 text-center text-[11px] text-zinc-500">
       © Made by Igwe
     </footer>
-  </main>
+  </div>
+
+  <!-- Sticky Mobile Action Dock -->
+  <div class="fixed bottom-0 inset-x-0 z-30 flex justify-center px-3.5 pb-3 pt-6 bg-gradient-to-t from-[#09090B] via-[#09090B]/95 to-transparent pointer-events-none">
+    <div class="w-full max-w-lg grid grid-cols-5 gap-2 pointer-events-auto">
+      <button id="quickPngBtn" type="button"
+        class="col-span-3 py-3 rounded-2xl bg-white text-zinc-950 text-[13px] font-bold shadow-xl shadow-black/60 active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        Export PNG
+      </button>
+      <button id="quickMetaBtn" type="button"
+        class="col-span-2 py-3 rounded-2xl glass text-white text-[13px] font-semibold hover:bg-white/10 active:scale-[0.98] transition">
+        Copy Meta
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900 border border-white/15 text-[12px] font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-200 -translate-y-2"></div>
 
   <script src="app.js"></script>
 </body>
