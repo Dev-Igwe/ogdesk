@@ -1,0 +1,20 @@
+name: Validate OGDesk
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check HTML and JS exist
+        run: |
+          test -f index.html
+          test -f app.js
+
+      - name: Validate JavaScript syntax
+        run: node --check app.js
