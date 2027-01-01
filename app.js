@@ -1,11 +1,11 @@
-const STORAGE_KEY = 'ogdesk_studio_v2';
+const STORAGE_KEY = 'ogdesk_studio_v3';
 
 const PALETTES = {
   iris: {
     name: 'Iris', isLight: false, bg: '#09090B', surface: '#13131A',
     border: 'rgba(255,255,255,0.12)', text: '#FAFAFA', muted: '#A1A1AA',
     dim: '#71717A', accent: '#818CF8', accent2: '#C084FC',
-    pillBg: 'rgba(129,140,248,0.16)', pillText: '#C7D2FE', hex: '#6366F1',
+    pillBg: 'rgba(129,140,248,0.18)', pillText: '#C7D2FE', hex: '#6366F1',
   },
   sunset: {
     name: 'Sunset', isLight: false, bg: '#0D090B', surface: '#181115',
@@ -23,7 +23,7 @@ const PALETTES = {
     name: 'Sage', isLight: false, bg: '#080C0B', surface: '#101916',
     border: 'rgba(255,255,255,0.12)', text: '#ECFDF5', muted: '#9AB8AE',
     dim: '#67847A', accent: '#34D399', accent2: '#2DD4BF',
-    pillBg: 'rgba(52,211,153,0.15)', pillText: '#A7F3D0', hex: '#10B981',
+    pillBg: 'rgba(52,211,153,0.16)', pillText: '#A7F3D0', hex: '#10B981',
   },
   arctic: {
     name: 'Arctic', isLight: true, bg: '#F4F6FB', surface: '#FFFFFF',
@@ -71,7 +71,7 @@ const PRESETS = {
     template: 'frame', palette: 'slate', font: 'mono', bgStyle: 'orbs',
     brand: 'Changelog', badge: 'RELEASE',
     headline: 'Faster previews, cleaner exports, zero server round-trips.',
-    subtitle: 'Includes live X, WhatsApp, and Discord embed checks plus instant JPEG sizing.',
+    subtitle: 'Live X, WhatsApp, and Discord checks with instant PNG/JPG sizing.',
     author: 'Engineering', cta: 'Read Notes →',
     metricLabel: 'STATUS', metricValue: 'Shipped',
     url: 'https://example.com/updates', imgName: 'og-release.png',
@@ -81,7 +81,8 @@ const PRESETS = {
 const DEFAULT_STATE = {
   ...PRESETS.launch,
   stage: 'canvas',
-  activeTab: 'copy',
+  activeTab: 'content',
+  pinned: true,
 };
 
 const $ = id => document.getElementById(id);
@@ -100,7 +101,7 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
-  }, 1900);
+  }, 1800);
 }
 
 function escapeHtml(str) {
@@ -115,15 +116,20 @@ function cleanDomain(url) {
   return (url || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'example.com';
 }
 
+function hexAlpha(hex, alpha) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 function fontStack(size, weight = '700') {
   if (state.font === 'serif') {
-    const s = Math.round(size * 1.16);
-    const w = weight === '700' || weight === '800' ? '400' : '400';
-    return `${w} ${s}px "Instrument Serif", Georgia, serif`;
+    return `400 ${Math.round(size * 1.15)}px "Instrument Serif", Georgia, serif`;
   }
   if (state.font === 'mono') {
-    const s = Math.round(size * 0.84);
-    return `${weight} ${s}px "JetBrains Mono", ui-monospace, monospace`;
+    return `${weight} ${Math.round(size * 0.84)}px "JetBrains Mono", ui-monospace, monospace`;
   }
   return `${weight} ${size}px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif`;
 }
@@ -165,28 +171,37 @@ function wrapLines(text, maxWidth, maxLines) {
   const words = (text || '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const lines = [];
-  let line = words[0];
+  let current = words[0];
 
   for (let i = 1; i < words.length; i++) {
-    const test = `${line} ${words[i]}`;
-    if (ctx.measureText(test).width <= maxWidth) {
-      line = test;
+    const candidate = `${current} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
     } else {
-      lines.push(line);
-      line = words[i];
-      if (lines.length === maxLines - 1) break;
+      lines.push(current);
+      if (lines.length === maxLines) {
+        let last = lines[lines.length - 1];
+        while (last.length > 2 && ctx.measureText(`${last}…`).width > maxWidth) {
+          last = last.slice(0, -1).trimEnd();
+        }
+        lines[lines.length - 1] = `${last}…`;
+        return lines;
+      }
+      current = words[i];
     }
   }
-  if (lines.length < maxLines) {
-    const used = lines.join(' ').split(/\s+/).filter(Boolean).length;
-    const rest = words.slice(used).join(' ');
-    let finalLine = rest;
-    while (finalLine.length > 3 && ctx.measureText(finalLine).width > maxWidth) {
-      finalLine = finalLine.slice(0, -2).trimEnd() + '…';
-    }
-    lines.push(finalLine);
-  }
+  lines.push(current);
   return lines;
+}
+
+function fitFontSize(text, maxWidth, startSize, minSize = 24, weight = '800') {
+  let size = startSize;
+  while (size > minSize) {
+    ctx.font = fontStack(size, weight);
+    if (ctx.measureText(text).width <= maxWidth) return size;
+    size -= 2;
+  }
+  return minSize;
 }
 
 function drawBackground(p, W, H) {
@@ -195,13 +210,13 @@ function drawBackground(p, W, H) {
 
   if (state.bgStyle === 'orbs') {
     const g1 = ctx.createRadialGradient(180, 120, 40, 180, 120, 560);
-    g1.addColorStop(0, p.isLight ? hexAlpha(p.accent, 0.18) : hexAlpha(p.accent, 0.30));
+    g1.addColorStop(0, hexAlpha(p.accent, p.isLight ? 0.18 : 0.30));
     g1.addColorStop(1, 'transparent');
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, W, H);
 
     const g2 = ctx.createRadialGradient(1040, 540, 40, 1040, 540, 540);
-    g2.addColorStop(0, p.isLight ? hexAlpha(p.accent2, 0.16) : hexAlpha(p.accent2, 0.24));
+    g2.addColorStop(0, hexAlpha(p.accent2, p.isLight ? 0.16 : 0.24));
     g2.addColorStop(1, 'transparent');
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, W, H);
@@ -231,16 +246,10 @@ function drawBackground(p, W, H) {
   }
 }
 
-function hexAlpha(hex, alpha) {
-  const h = hex.replace('#', '');
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
-
+// Wrapped in save/restore so alignment changes never leak to later text blocks
 function drawPill(text, x, y, p, align = 'left') {
   if (!text) return 0;
+  ctx.save();
   ctx.font = bodyFont(17, '700');
   const label = text.toUpperCase();
   const tw = ctx.measureText(label).width;
@@ -259,8 +268,62 @@ function drawPill(text, x, y, p, align = 'left') {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = p.pillText;
   ctx.fillText(label, px + pw / 2, y + ph / 2 + 1);
-  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
   return pw;
+}
+
+function drawTextBlock(opts) {
+  const { headline, subtitle, x, maxWidth, topBound, bottomBound, align, p, baseSize } = opts;
+
+  ctx.save();
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+
+  // Choose headline size so 3-line titles stay airy
+  ctx.font = fontStack(baseSize, '800');
+  let hLines = wrapLines(headline, maxWidth, 3);
+  let hSize = baseSize;
+  if (hLines.length >= 3) {
+    hSize = Math.round(baseSize * 0.84);
+    ctx.font = fontStack(hSize, '800');
+    hLines = wrapLines(headline, maxWidth, 3);
+  } else if (hLines.length === 1 && baseSize < 74) {
+    hSize = Math.round(baseSize * 1.08);
+    ctx.font = fontStack(hSize, '800');
+    hLines = wrapLines(headline, maxWidth, 2);
+  }
+
+  const hLineHeight = state.font === 'serif' ? Math.round(hSize * 1.14) : Math.round(hSize * 1.13);
+  const subSize = Math.max(23, Math.round(baseSize * 0.39));
+  ctx.font = bodyFont(subSize, '400');
+  const sLines = wrapLines(subtitle, maxWidth, 2);
+  const sLineHeight = Math.round(subSize * 1.38);
+
+  const gap = hLines.length && sLines.length ? 22 : 0;
+  const totalHeight = hLines.length * hLineHeight + gap + sLines.length * sLineHeight;
+  const startTop = topBound + (bottomBound - topBound - totalHeight) / 2;
+
+  // Draw headline
+  ctx.font = fontStack(hSize, '800');
+  ctx.fillStyle = p.text;
+  let hy = startTop + hLineHeight * 0.78;
+  hLines.forEach(line => {
+    ctx.fillText(line, x, hy);
+    hy += hLineHeight;
+  });
+
+  // Draw subtitle
+  if (sLines.length) {
+    ctx.font = bodyFont(subSize, '400');
+    ctx.fillStyle = p.muted;
+    let sy = startTop + hLines.length * hLineHeight + gap + sLineHeight * 0.74;
+    sLines.forEach(line => {
+      ctx.fillText(line, x, sy);
+      sy += sLineHeight;
+    });
+  }
+
+  ctx.restore();
 }
 
 function drawCanvas() {
@@ -270,120 +333,105 @@ function drawCanvas() {
   const domain = cleanDomain(state.url);
 
   ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   drawBackground(p, W, H);
 
   if (state.template === 'aura') {
-    // Subtle outer glass frame
-    roundRectPath(36, 36, W - 72, H - 72, 28);
-    ctx.fillStyle = p.isLight ? 'rgba(255,255,255,0.62)' : 'rgba(255,255,255,0.025)';
+    roundRectPath(36, 36, W - 72, H - 72, 30);
+    ctx.fillStyle = p.isLight ? 'rgba(255,255,255,0.68)' : 'rgba(255,255,255,0.025)';
     ctx.fill();
     ctx.strokeStyle = p.border;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Header row: Logo + Brand + Pill
+    // Header row
     let lx = 88;
     if (uploadedImg) {
-      drawCoverImage(uploadedImg, lx, 84, 52, 52, 14);
+      drawCoverImage(uploadedImg, lx, 82, 52, 52, 14);
       lx += 68;
     } else {
-      const grad = ctx.createLinearGradient(lx, 84, lx + 44, 128);
+      const grad = ctx.createLinearGradient(lx, 86, lx + 44, 130);
       grad.addColorStop(0, p.accent);
       grad.addColorStop(1, p.accent2);
-      roundRectPath(lx, 88, 44, 44, 12);
+      roundRectPath(lx, 86, 44, 44, 12);
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = bodyFont(22, '800');
       ctx.textAlign = 'center';
-      ctx.fillText((state.brand || 'O').slice(0, 1).toUpperCase(), lx + 22, 118);
+      ctx.fillText((state.brand || 'O').slice(0, 1).toUpperCase(), lx + 22, 116);
       lx += 60;
     }
     ctx.textAlign = 'left';
     ctx.font = bodyFont(26, '700');
     ctx.fillStyle = p.text;
-    ctx.fillText(state.brand || 'OGDesk', lx, 119);
+    ctx.fillText(state.brand || 'OGDesk', lx, 117);
 
-    drawPill(state.badge, W - 88, 91, p, 'right');
+    drawPill(state.badge, W - 88, 89, p, 'right');
 
-    // Headline
-    ctx.font = fontStack(72, '800');
-    const hLines = wrapLines(state.headline, W - 180, 3);
-    ctx.fillStyle = p.text;
-    const hLineHeight = state.font === 'serif' ? 84 : 82;
-    let ty = hLines.length === 1 ? 290 : hLines.length === 2 ? 256 : 230;
-    hLines.forEach(l => {
-      ctx.fillText(l, 88, ty);
-      ty += hLineHeight;
+    // Main copy block — cleanly left-aligned and vertically balanced
+    drawTextBlock({
+      headline: state.headline,
+      subtitle: state.subtitle,
+      x: 88,
+      maxWidth: W - 176,
+      topBound: 158,
+      bottomBound: 484,
+      align: 'left',
+      p,
+      baseSize: 68,
     });
 
-    // Subtitle
-    ctx.font = bodyFont(27, '400');
-    ctx.fillStyle = p.muted;
-    const sLines = wrapLines(state.subtitle, W - 210, 2);
-    let sy = ty + 8;
-    sLines.forEach(l => {
-      ctx.fillText(l, 88, sy);
-      sy += 38;
-    });
-
-    // Divider & Footer
+    // Footer divider & bar
     ctx.strokeStyle = p.border;
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(88, 502); ctx.lineTo(W - 88, 502); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(88, 496); ctx.lineTo(W - 88, 496); ctx.stroke();
 
     ctx.textAlign = 'left';
     ctx.font = bodyFont(21, '600');
     ctx.fillStyle = p.dim;
-    ctx.fillText([domain, state.author].filter(Boolean).join('   ·   '), 88, 545);
+    ctx.fillText([domain, state.author].filter(Boolean).join('   ·   '), 88, 545, 700);
 
     if (state.cta) {
       ctx.font = bodyFont(19, '700');
-      const cw = ctx.measureText(state.cta).width + 38;
-      roundRectPath(W - 88 - cw, 518, cw, 44, 22);
-      const cg = ctx.createLinearGradient(W - 88 - cw, 518, W - 88, 562);
+      const cw = ctx.measureText(state.cta).width + 40;
+      roundRectPath(W - 88 - cw, 516, cw, 44, 22);
+      const cg = ctx.createLinearGradient(W - 88 - cw, 516, W - 88, 560);
       cg.addColorStop(0, p.accent);
       cg.addColorStop(1, p.accent2);
       ctx.fillStyle = cg;
       ctx.fill();
       ctx.fillStyle = p.isLight ? '#FFFFFF' : '#09090B';
       ctx.textAlign = 'center';
-      ctx.fillText(state.cta, W - 88 - cw / 2, 547);
+      ctx.fillText(state.cta, W - 88 - cw / 2, 545);
     }
 
   } else if (state.template === 'split') {
     const padX = 76;
-    const leftW = 635;
+    const leftW = 632;
 
-    // Left Column
-    drawPill(state.badge || state.brand, padX, 92, p, 'left');
+    drawPill(state.badge || state.brand, padX, 88, p, 'left');
+
+    drawTextBlock({
+      headline: state.headline,
+      subtitle: state.subtitle,
+      x: padX,
+      maxWidth: leftW,
+      topBound: 152,
+      bottomBound: 492,
+      align: 'left',
+      p,
+      baseSize: 60,
+    });
 
     ctx.textAlign = 'left';
-    ctx.font = fontStack(62, '800');
-    ctx.fillStyle = p.text;
-    const hLines = wrapLines(state.headline, leftW, 3);
-    const lh = state.font === 'serif' ? 74 : 72;
-    let ty = hLines.length === 1 ? 260 : 228;
-    hLines.forEach(l => {
-      ctx.fillText(l, padX, ty);
-      ty += lh;
-    });
-
-    ctx.font = bodyFont(24, '400');
-    ctx.fillStyle = p.muted;
-    const sLines = wrapLines(state.subtitle, leftW - 20, 2);
-    let sy = ty + 14;
-    sLines.forEach(l => {
-      ctx.fillText(l, padX, sy);
-      sy += 34;
-    });
-
     ctx.font = bodyFont(20, '600');
     ctx.fillStyle = p.dim;
-    ctx.fillText([state.brand, domain].filter(Boolean).join('  /  '), padX, 542);
+    ctx.fillText([state.brand, domain].filter(Boolean).join('   ·   '), padX, 542, leftW);
 
-    // Right Elevated Feature Card
-    const cx = 758, cy = 86, cw = 368, ch = 458;
+    // Right elevated feature card
+    const cx = 756, cy = 82, cw = 368, ch = 466;
     ctx.save();
     ctx.shadowColor = p.isLight ? 'rgba(15,23,42,0.12)' : 'rgba(0,0,0,0.55)';
     ctx.shadowBlur = 40;
@@ -399,107 +447,97 @@ function drawCanvas() {
     ctx.stroke();
 
     if (uploadedImg) {
-      drawCoverImage(uploadedImg, cx + 18, cy + 18, cw - 36, 260, 18);
+      drawCoverImage(uploadedImg, cx + 18, cy + 18, cw - 36, 260, 20);
     } else {
       const cardGrad = ctx.createLinearGradient(cx + 18, cy + 18, cx + cw - 18, cy + 278);
       cardGrad.addColorStop(0, p.accent);
       cardGrad.addColorStop(1, p.accent2);
-      roundRectPath(cx + 18, cy + 18, cw - 36, 260, 18);
+      roundRectPath(cx + 18, cy + 18, cw - 36, 260, 20);
       ctx.fillStyle = cardGrad;
       ctx.fill();
 
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      roundRectPath(cx + 42, cy + 44, 62, 10, 5); ctx.fill();
-      roundRectPath(cx + 42, cy + 64, 104, 10, 5); ctx.fill();
+      roundRectPath(cx + 40, cy + 44, 58, 10, 5); ctx.fill();
+      roundRectPath(cx + 40, cy + 64, 98, 10, 5); ctx.fill();
 
+      const heroStat = state.metricValue || '1200×630';
+      const heroFont = fitFontSize(heroStat, cw - 80, 50, 26, '800');
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = fontStack(52, '800');
+      ctx.font = fontStack(heroFont, '800');
       ctx.textAlign = 'left';
-      ctx.fillText((state.metricValue || '1200×630').slice(0, 10), cx + 42, cy + 204);
+      ctx.fillText(heroStat, cx + 40, cy + 206);
 
-      ctx.font = bodyFont(16, '700');
+      ctx.font = bodyFont(15, '700');
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fillText((state.metricLabel || 'SPEC').toUpperCase(), cx + 42, cy + 238);
+      ctx.fillText((state.metricLabel || 'SPEC').toUpperCase(), cx + 40, cy + 240);
     }
 
     ctx.textAlign = 'left';
-    ctx.font = bodyFont(16, '700');
+    ctx.font = bodyFont(15, '700');
     ctx.fillStyle = p.accent;
     ctx.fillText((state.metricLabel || 'FEATURED').toUpperCase(), cx + 30, cy + 332);
 
-    ctx.font = bodyFont(30, '700');
+    ctx.font = bodyFont(29, '700');
     ctx.fillStyle = p.text;
-    ctx.fillText((state.metricValue || '1200×630').slice(0, 14), cx + 30, cy + 374);
+    ctx.fillText(state.metricValue || '1200×630', cx + 30, cy + 374, cw - 60);
 
     ctx.font = bodyFont(18, '500');
     ctx.fillStyle = p.dim;
-    ctx.fillText(state.author || state.cta || domain, cx + 30, cy + 416);
+    ctx.fillText(state.author || state.cta || domain, cx + 30, cy + 418, cw - 60);
 
   } else if (state.template === 'editorial') {
-    // Top accent bar
     const barGrad = ctx.createLinearGradient(0, 0, W, 0);
     barGrad.addColorStop(0, p.accent);
     barGrad.addColorStop(1, p.accent2);
     ctx.fillStyle = barGrad;
     ctx.fillRect(0, 0, W, 10);
 
-    // Optional centered logo
-    let topY = 104;
+    let pillY = 92;
     if (uploadedImg) {
-      drawCoverImage(uploadedImg, W / 2 - 30, 68, 60, 60, 16);
-      topY = 152;
+      drawCoverImage(uploadedImg, W / 2 - 28, 60, 56, 56, 15);
+      pillY = 136;
     }
 
-    drawPill(state.badge || state.brand, W / 2, topY, p, 'center');
+    drawPill(state.badge || state.brand, W / 2, pillY, p, 'center');
 
-    // Centered Hero Headline
-    ctx.textAlign = 'center';
-    ctx.font = fontStack(76, '800');
-    ctx.fillStyle = p.text;
-    const hLines = wrapLines(state.headline, 980, 3);
-    const lh = state.font === 'serif' ? 88 : 86;
-    let ty = hLines.length === 1 ? 320 : hLines.length === 2 ? 286 : 254;
-    hLines.forEach(l => {
-      ctx.fillText(l, W / 2, ty);
-      ty += lh;
+    drawTextBlock({
+      headline: state.headline,
+      subtitle: state.subtitle,
+      x: W / 2,
+      maxWidth: 960,
+      topBound: pillY + 58,
+      bottomBound: 498,
+      align: 'center',
+      p,
+      baseSize: 72,
     });
 
-    ctx.font = bodyFont(26, '400');
-    ctx.fillStyle = p.muted;
-    const sLines = wrapLines(state.subtitle, 880, 2);
-    let sy = ty + 14;
-    sLines.forEach(l => {
-      ctx.fillText(l, W / 2, sy);
-      sy += 36;
-    });
-
-    // Bottom horizontal rule
     ctx.strokeStyle = p.border;
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(110, 520); ctx.lineTo(W - 110, 520); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(104, 518); ctx.lineTo(W - 104, 518); ctx.stroke();
 
     ctx.textAlign = 'left';
     ctx.font = bodyFont(20, '700');
     ctx.fillStyle = p.text;
-    ctx.fillText(state.brand || 'OGDesk', 110, 560);
+    ctx.fillText(state.brand || 'OGDesk', 104, 560, 290);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = p.dim;
     ctx.font = bodyFont(19, '500');
-    ctx.fillText(domain, W / 2, 560);
+    ctx.fillText(domain, W / 2, 560, 340);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = p.accent;
     ctx.font = bodyFont(20, '600');
-    ctx.fillText(state.author || state.cta || '', W - 110, 560);
+    ctx.fillText(state.author || state.cta || '', W - 104, 560, 290);
 
   } else {
-    // App Browser Frame Template
-    const fx = 86, fy = 68, fw = W - 172, fh = H - 104;
+    // App Browser Frame
+    const fx = 84, fy = 64, fw = W - 168, fh = H - 104;
 
     ctx.save();
-    ctx.shadowColor = p.isLight ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.65)';
-    ctx.shadowBlur = 50;
+    ctx.shadowColor = p.isLight ? 'rgba(15,23,42,0.15)' : 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 48;
     ctx.shadowOffsetY = 20;
     roundRectPath(fx, fy, fw, fh, 26);
     ctx.fillStyle = p.surface;
@@ -511,84 +549,72 @@ function drawCanvas() {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Window chrome header
     ctx.strokeStyle = p.border;
-    ctx.beginPath(); ctx.moveTo(fx, fy + 64); ctx.lineTo(fx + fw, fy + 64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx, fy + 62); ctx.lineTo(fx + fw, fy + 62); ctx.stroke();
 
-    const dots = ['#F87171', '#FBBF24', '#34D399'];
-    dots.forEach((col, i) => {
+    ['#F87171', '#FBBF24', '#34D399'].forEach((col, i) => {
       ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(fx + 32 + i * 22, fy + 32, 6, 0, Math.PI * 2);
+      ctx.arc(fx + 32 + i * 22, fy + 31, 6, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Address pill
-    roundRectPath(fx + fw / 2 - 190, fy + 15, 380, 34, 17);
+    roundRectPath(fx + fw / 2 - 190, fy + 14, 380, 34, 17);
     ctx.fillStyle = p.isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.06)';
     ctx.fill();
     ctx.textAlign = 'center';
     ctx.font = bodyFont(15, '500');
     ctx.fillStyle = p.dim;
-    ctx.fillText(`https://${domain}`, fx + fw / 2, fy + 38);
+    ctx.fillText(`https://${domain}`, fx + fw / 2, fy + 36, 340);
 
-    // Content inside browser frame
-    let cx = fx + 62;
+    let cx = fx + 60;
     if (uploadedImg) {
-      drawCoverImage(uploadedImg, cx, fy + 106, 54, 54, 14);
-      cx += 70;
+      drawCoverImage(uploadedImg, cx, fy + 94, 48, 48, 12);
+      cx += 62;
     }
     ctx.textAlign = 'left';
     ctx.font = bodyFont(24, '700');
     ctx.fillStyle = p.accent;
-    ctx.fillText(state.brand || 'OGDesk', cx, fy + 141);
+    ctx.fillText(state.brand || 'OGDesk', cx, fy + 126);
 
-    drawPill(state.badge, fx + fw - 62, fy + 114, p, 'right');
+    drawPill(state.badge, fx + fw - 60, fy + 99, p, 'right');
 
-    ctx.font = fontStack(64, '800');
-    ctx.fillStyle = p.text;
-    const hLines = wrapLines(state.headline, fw - 124, 2);
-    let ty = fy + 240;
-    const lh = state.font === 'serif' ? 76 : 74;
-    hLines.forEach(l => {
-      ctx.fillText(l, fx + 62, ty);
-      ty += lh;
+    drawTextBlock({
+      headline: state.headline,
+      subtitle: state.subtitle,
+      x: fx + 60,
+      maxWidth: fw - 120,
+      topBound: fy + 162,
+      bottomBound: fy + fh - 96,
+      align: 'left',
+      p,
+      baseSize: 60,
     });
 
-    ctx.font = bodyFont(24, '400');
-    ctx.fillStyle = p.muted;
-    const sLines = wrapLines(state.subtitle, fw - 140, 2);
-    let sy = ty + 14;
-    sLines.forEach(l => {
-      ctx.fillText(l, fx + 62, sy);
-      sy += 34;
-    });
-
-    // Bottom bar inside window
-    ctx.fillStyle = p.isLight ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.035)';
-    roundRectPath(fx + 62, fy + fh - 84, fw - 124, 52, 16);
+    ctx.fillStyle = p.isLight ? 'rgba(15,23,42,0.045)' : 'rgba(255,255,255,0.035)';
+    roundRectPath(fx + 60, fy + fh - 80, fw - 120, 50, 14);
     ctx.fill();
     ctx.textAlign = 'left';
     ctx.font = bodyFont(17, '600');
     ctx.fillStyle = p.dim;
-    ctx.fillText(state.author || domain, fx + 86, fy + fh - 52);
+    ctx.fillText(state.author || domain, fx + 84, fy + fh - 49, 440);
     ctx.textAlign = 'right';
     ctx.fillStyle = p.text;
-    ctx.fillText(state.cta || 'Open →', fx + fw - 86, fy + fh - 52);
+    ctx.fillText(state.cta || 'Open →', fx + fw - 84, fy + fh - 49, 260);
   }
 
   ctx.restore();
-  scheduleMockRefresh();
+  scheduleRefresh();
 }
 
-function updateMocksAndMeta() {
+function updateMocksAndMeta(immediateThumb = false) {
   const p = PALETTES[state.palette] || PALETTES.iris;
   const domain = cleanDomain(state.url);
   const fullUrl = (state.url || 'https://example.com').replace(/\/+$/, '');
   const title = `${state.brand} — ${state.headline}`.trim();
 
-  if (state.stage !== 'canvas') {
-    const thumb = canvas.toDataURL('image/jpeg', 0.82);
+  if (immediateThumb || state.stage !== 'canvas') {
+    const thumb = canvas.toDataURL('image/jpeg', 0.85);
     $('mockImgX').src = thumb;
     $('mockImgWa').src = thumb;
     $('mockImgDc').src = thumb;
@@ -619,12 +645,12 @@ function updateMocksAndMeta() {
     .join('\n');
 }
 
-function scheduleMockRefresh() {
+function scheduleRefresh() {
   clearTimeout(mockTimer);
   mockTimer = setTimeout(() => {
-    updateMocksAndMeta();
+    updateMocksAndMeta(false);
     if (state.activeTab === 'export') updateFileSizes();
-  }, 90);
+  }, 80);
 }
 
 function buildMetaTags() {
@@ -678,13 +704,14 @@ function loadState() {
     if (saved) state = { ...DEFAULT_STATE, ...saved };
   } catch {}
   if (!PALETTES[state.palette]) state.palette = 'iris';
+  if (!['content', 'design', 'export'].includes(state.activeTab)) state.activeTab = 'content';
 }
 
 function syncUI() {
-  $('inBrand').value = state.brand || '';
-  $('inBadge').value = state.badge || '';
   $('inHeadline').value = state.headline || '';
   $('inSubtitle').value = state.subtitle || '';
+  $('inBrand').value = state.brand || '';
+  $('inBadge').value = state.badge || '';
   $('inAuthor').value = state.author || '';
   $('inCta').value = state.cta || '';
   $('inMetricLabel').value = state.metricLabel || '';
@@ -694,12 +721,21 @@ function syncUI() {
 
   $('metricRow').classList.toggle('hidden', state.template !== 'split');
 
-  // Stage tabs
+  // Sticky pin toggle
+  const preview = $('previewStage');
+  preview.classList.toggle('sticky', Boolean(state.pinned));
+  preview.classList.toggle('top-0', Boolean(state.pinned));
+  $('pinToggleBtn').textContent = state.pinned ? 'Pinned' : 'Pin';
+  $('pinToggleBtn').className = state.pinned
+    ? 'h-7 px-2.5 rounded-full text-[10px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-400/30 transition'
+    : 'h-7 px-2.5 rounded-full text-[10px] font-medium bg-white/[0.04] text-zinc-400 border border-white/[0.08] transition';
+
+  // Stage switcher
   document.querySelectorAll('.stage-tab').forEach(btn => {
     const on = btn.dataset.stage === state.stage;
     btn.className = on
-      ? 'stage-tab py-1.5 rounded-xl text-[11px] font-semibold bg-white text-zinc-950 shadow-sm transition'
-      : 'stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition';
+      ? 'stage-tab px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-white transition shrink-0'
+      : 'stage-tab px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-500 hover:text-zinc-200 transition shrink-0';
   });
   $('stageCanvas').classList.toggle('hidden', state.stage !== 'canvas');
   $('stageX').classList.toggle('hidden', state.stage !== 'x');
@@ -710,46 +746,51 @@ function syncUI() {
   document.querySelectorAll('.insp-tab').forEach(btn => {
     const on = btn.dataset.tab === state.activeTab;
     btn.className = on
-      ? 'insp-tab py-3 text-[12px] font-semibold text-white border-b-2 border-indigo-400 transition'
-      : 'insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition';
+      ? 'insp-tab py-3.5 text-[13px] font-semibold text-white border-b-2 border-white transition'
+      : 'insp-tab py-3.5 text-[13px] font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-200 transition';
   });
-  $('panelCopy').classList.toggle('hidden', state.activeTab !== 'copy');
-  $('panelStyle').classList.toggle('hidden', state.activeTab !== 'style');
-  $('panelMeta').classList.toggle('hidden', state.activeTab !== 'meta');
+  $('panelContent').classList.toggle('hidden', state.activeTab !== 'content');
+  $('panelDesign').classList.toggle('hidden', state.activeTab !== 'design');
   $('panelExport').classList.toggle('hidden', state.activeTab !== 'export');
 
-  // Templates
+  // Layouts
   document.querySelectorAll('.tpl-btn').forEach(btn => {
     const on = btn.dataset.tpl === state.template;
     btn.className = on
-      ? 'tpl-btn p-2.5 rounded-2xl border border-indigo-400 bg-indigo-500/15 text-left transition'
-      : 'tpl-btn p-2.5 rounded-2xl border border-white/10 bg-zinc-900/70 text-left hover:border-white/20 transition';
+      ? 'tpl-btn p-3 rounded-2xl border border-indigo-400 bg-indigo-500/10 text-left transition space-y-2.5'
+      : 'tpl-btn p-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-left hover:border-white/20 transition space-y-2.5';
   });
 
   // Palettes
   document.querySelectorAll('.pal-btn').forEach(btn => {
     const on = btn.dataset.pal === state.palette;
-    btn.className = on
-      ? 'pal-btn rounded-xl border border-indigo-400 bg-indigo-500/15 p-2 flex items-center gap-2 transition'
-      : 'pal-btn rounded-xl border border-white/10 bg-zinc-900/70 p-2 flex items-center gap-2 hover:border-white/20 transition';
+    btn.classList.toggle('ring-2', on);
+    btn.classList.toggle('ring-indigo-400', on);
+    btn.classList.toggle('border-transparent', on);
+    btn.classList.toggle('border-white/15', !on);
   });
 
   // Fonts
   document.querySelectorAll('.font-btn').forEach(btn => {
     const on = btn.dataset.font === state.font;
-    const base = btn.dataset.font === 'serif' ? 'text-[12px] font-serif' : btn.dataset.font === 'mono' ? 'text-[10px] font-mono' : 'text-[11px] font-semibold';
+    const base = btn.dataset.font === 'serif' ? 'text-[14px] font-serif' : btn.dataset.font === 'mono' ? 'text-[11.5px] font-mono' : 'text-[12.5px] font-semibold';
     btn.className = on
-      ? `font-btn py-1.5 rounded-lg ${base} bg-white text-zinc-950 transition`
-      : `font-btn py-1.5 rounded-lg ${base} text-zinc-400 hover:text-white transition`;
+      ? `font-btn py-2 rounded-lg ${base} bg-white text-zinc-950 transition`
+      : `font-btn py-2 rounded-lg ${base} text-zinc-400 hover:text-white transition`;
   });
 
-  // Textures
+  // Backdrops
   document.querySelectorAll('.bg-btn').forEach(btn => {
     const on = btn.dataset.bg === state.bgStyle;
     btn.className = on
-      ? 'bg-btn py-1.5 rounded-lg text-[10px] font-semibold bg-white text-zinc-950 transition'
-      : 'bg-btn py-1.5 rounded-lg text-[10px] font-medium text-zinc-400 hover:text-white transition';
+      ? 'bg-btn py-2 rounded-lg text-[12px] font-semibold bg-white text-zinc-950 transition'
+      : 'bg-btn py-2 rounded-lg text-[12px] font-medium text-zinc-400 hover:text-white transition';
   });
+}
+
+function openLightbox() {
+  $('lightboxImg').src = canvas.toDataURL('image/png');
+  $('lightboxModal').classList.remove('hidden');
 }
 
 function downloadFile(type) {
@@ -763,6 +804,16 @@ function downloadFile(type) {
   showToast(`Saved ${filename}`);
 }
 
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  showToast('Meta tags copied');
+}
+
 function copyMeta() {
   const tags = buildMetaTags();
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -774,16 +825,6 @@ function copyMeta() {
   }
 }
 
-function fallbackCopy(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  document.body.removeChild(ta);
-  showToast('Meta tags copied');
-}
-
 function copyImage() {
   if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
     downloadFile('png');
@@ -792,17 +833,17 @@ function copyImage() {
   canvas.toBlob(blob => {
     if (!blob) return;
     navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-      .then(() => showToast('Image copied to clipboard'))
+      .then(() => showToast('Image copied'))
       .catch(() => downloadFile('png'));
   }, 'image/png');
 }
 
-// Input bindings
+// Field bindings
 const FIELD_MAP = {
-  inBrand: 'brand',
-  inBadge: 'badge',
   inHeadline: 'headline',
   inSubtitle: 'subtitle',
+  inBrand: 'brand',
+  inBadge: 'badge',
   inAuthor: 'author',
   inCta: 'cta',
   inMetricLabel: 'metricLabel',
@@ -819,15 +860,30 @@ Object.entries(FIELD_MAP).forEach(([elId, key]) => {
   });
 });
 
+// Preview controls
 $('stageTabs').addEventListener('click', e => {
   const btn = e.target.closest('.stage-tab');
   if (!btn) return;
   state.stage = btn.dataset.stage;
   saveState();
   syncUI();
-  updateMocksAndMeta();
+  updateMocksAndMeta(true);
 });
 
+$('pinToggleBtn').addEventListener('click', () => {
+  state.pinned = !state.pinned;
+  saveState();
+  syncUI();
+});
+
+$('expandPreviewBtn').addEventListener('click', openLightbox);
+$('stageCanvas').addEventListener('click', openLightbox);
+$('closeLightboxBtn').addEventListener('click', () => $('lightboxModal').classList.add('hidden'));
+$('lightboxModal').addEventListener('click', e => {
+  if (e.target === $('lightboxModal')) $('lightboxModal').classList.add('hidden');
+});
+
+// Inspector tabs
 $('inspectorTabs').addEventListener('click', e => {
   const btn = e.target.closest('.insp-tab');
   if (!btn) return;
@@ -837,18 +893,27 @@ $('inspectorTabs').addEventListener('click', e => {
   if (state.activeTab === 'export') updateFileSizes();
 });
 
-$('presetBar').addEventListener('click', e => {
-  const btn = e.target.closest('.preset-btn');
-  if (!btn) return;
-  const preset = PRESETS[btn.dataset.preset];
+// Presets modal
+$('openPresetsBtn').addEventListener('click', () => $('presetsModal').classList.remove('hidden'));
+$('closePresetsBtn').addEventListener('click', () => $('presetsModal').classList.add('hidden'));
+$('presetsModal').addEventListener('click', e => {
+  if (e.target === $('presetsModal')) $('presetsModal').classList.add('hidden');
+});
+$('presetGrid').addEventListener('click', e => {
+  const card = e.target.closest('.preset-card');
+  if (!card) return;
+  const preset = PRESETS[card.dataset.preset];
   if (!preset) return;
   state = { ...state, ...preset };
+  $('presetsModal').classList.add('hidden');
   saveState();
   syncUI();
   drawCanvas();
-  showToast(`Applied ${btn.textContent.trim()} preset`);
+  updateMocksAndMeta(true);
+  showToast('Preset applied');
 });
 
+// Design selectors
 $('templateGrid').addEventListener('click', e => {
   const btn = e.target.closest('.tpl-btn');
   if (!btn) return;
@@ -888,6 +953,7 @@ $('bgBar').addEventListener('click', e => {
   drawCanvas();
 });
 
+// Logo upload
 $('logoInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -900,7 +966,7 @@ $('logoInput').addEventListener('change', e => {
       $('logoStatus').textContent = file.name;
       $('clearLogoBtn').classList.remove('hidden');
       drawCanvas();
-      showToast('Image added to card');
+      showToast('Image added');
     };
     img.src = ev.target.result;
   };
@@ -910,8 +976,8 @@ $('logoInput').addEventListener('change', e => {
 $('clearLogoBtn').addEventListener('click', () => {
   uploadedImg = null;
   $('logoInput').value = '';
-  $('logoPreview').textContent = 'LOGO';
-  $('logoStatus').textContent = 'Optional · stays on device';
+  $('logoPreview').textContent = 'IMG';
+  $('logoStatus').textContent = 'Optional · processed locally';
   $('clearLogoBtn').classList.add('hidden');
   drawCanvas();
 });
@@ -920,32 +986,33 @@ $('resetBtn').addEventListener('click', () => {
   state = { ...DEFAULT_STATE };
   uploadedImg = null;
   $('logoInput').value = '';
-  $('logoPreview').textContent = 'LOGO';
-  $('logoStatus').textContent = 'Optional · stays on device';
+  $('logoPreview').textContent = 'IMG';
+  $('logoStatus').textContent = 'Optional · processed locally';
   $('clearLogoBtn').classList.add('hidden');
   saveState();
   syncUI();
   drawCanvas();
+  updateMocksAndMeta(true);
   showToast('Studio reset');
 });
 
+// Export actions
 $('quickPngBtn').addEventListener('click', () => downloadFile('png'));
 $('quickMetaBtn').addEventListener('click', copyMeta);
 $('expPngBtn').addEventListener('click', () => downloadFile('png'));
 $('expJpgBtn').addEventListener('click', () => downloadFile('jpg'));
 $('expCopyImgBtn').addEventListener('click', copyImage);
-$('expCopyMetaBtn').addEventListener('click', copyMeta);
 $('copyMetaInlineBtn').addEventListener('click', copyMeta);
 
 // Boot
 loadState();
 syncUI();
 drawCanvas();
-updateMocksAndMeta();
+updateMocksAndMeta(true);
 
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => {
     drawCanvas();
-    updateMocksAndMeta();
+    updateMocksAndMeta(true);
   });
 }
