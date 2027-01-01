@@ -2,10 +2,10 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090B" />
   <title>OGDesk — Social Card Studio</title>
-  <meta name="description" content="Mobile-first Open Graph (1200×630) studio with live X, WhatsApp, and Discord mockups plus instant PNG/JPEG export." />
+  <meta name="description" content="Mobile-first Open Graph (1200×630) studio with live X, WhatsApp, and Discord previews plus instant PNG/JPG export." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Crect x='7' y='9' width='18' height='14' rx='3' fill='none' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='14' r='2' fill='white'/%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -34,368 +34,399 @@
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
     }
-    .studio-mat {
-      background-color: #0F0F13;
-      background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
-      background-size: 16px 16px;
+    .preview-backdrop {
+      background: rgba(9, 9, 11, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
     }
-    .glass {
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+    .field {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 15px;
+      line-height: 1.45;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
-    .ambient-bg {
-      background:
-        radial-gradient(600px circle at 10% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
-        radial-gradient(500px circle at 95% 5%, rgba(168, 85, 247, 0.12), transparent 55%),
-        #09090B;
-    }
-    input, textarea {
-      font-size: 14px;
-    }
-    input:focus, textarea:focus {
+    .field:focus {
       outline: none;
+      background: rgba(255, 255, 255, 0.06);
       border-color: rgba(129, 140, 248, 0.75);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    }
+    .dock-scrim {
+      background: linear-gradient(to top, #09090B 55%, rgba(9, 9, 11, 0.88) 78%, transparent 100%);
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     }
     canvas { display: block; width: 100%; height: auto; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="ambient-bg min-h-screen font-sans antialiased flex flex-col items-center">
-  <div class="w-full max-w-lg min-h-screen flex flex-col px-3.5 pt-3 pb-24">
+<body class="min-h-screen font-sans antialiased flex flex-col items-center">
+  <div class="w-full max-w-lg min-h-screen flex flex-col">
 
-    <!-- Studio Top Bar -->
-    <header class="flex items-center justify-between py-2">
+    <!-- Minimal Header (scrolls naturally to give the preview room) -->
+    <header class="flex items-center justify-between px-4 pt-3 pb-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
-          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shrink-0">
+          <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="5" width="18" height="14" rx="3"></rect>
-            <circle cx="8.5" cy="10" r="1.5"></circle>
+            <circle cx="8.5" cy="10" r="1.4"></circle>
             <path d="M21 15l-5-5L5 19"></path>
           </svg>
         </div>
-        <div>
-          <h1 class="text-[15px] font-bold tracking-tight text-white leading-none">OGDesk</h1>
-          <p class="text-[11px] text-zinc-400 mt-0.5 leading-none">Social Card Studio · 1200×630</p>
-        </div>
+        <h1 class="text-[15px] font-bold tracking-tight text-white">OGDesk</h1>
       </div>
 
-      <button id="resetBtn" type="button" aria-label="Reset studio"
-        class="h-8 px-3 rounded-full glass text-[11px] font-medium text-zinc-300 hover:text-white active:scale-95 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-          <path d="M3 3v5h5"></path>
-        </svg>
-        Reset
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button id="openPresetsBtn" type="button"
+          class="h-8 px-3 rounded-full bg-white/[0.06] border border-white/[0.09] text-[12px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">
+          Presets
+        </button>
+        <button id="resetBtn" type="button" aria-label="Reset studio"
+          class="h-8 w-8 rounded-full bg-white/[0.04] border border-white/[0.08] text-zinc-400 hover:text-white active:scale-95 transition flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
     </header>
 
-    <!-- Preview Stage Switcher -->
-    <div id="stageTabs" class="grid grid-cols-4 gap-1 p-1 rounded-2xl glass mt-2">
-      <button type="button" data-stage="canvas" class="stage-tab py-1.5 rounded-xl text-[11px] font-semibold bg-white text-zinc-950 shadow-sm transition">Canvas</button>
-      <button type="button" data-stage="x" class="stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition">X Card</button>
-      <button type="button" data-stage="whatsapp" class="stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition">WhatsApp</button>
-      <button type="button" data-stage="discord" class="stage-tab py-1.5 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-white transition">Discord</button>
-    </div>
-
-    <!-- Pinned Preview Stage -->
-    <section class="studio-mat rounded-2xl border border-white/[0.08] p-3 mt-2.5 shadow-2xl shadow-black/50">
-      <!-- Raw 1200x630 Artboard -->
-      <div id="stageCanvas" class="rounded-xl overflow-hidden ring-1 ring-white/10 shadow-xl shadow-black/60">
+    <!-- Full-Width Sticky Preview Stage -->
+    <section id="previewStage" class="sticky top-0 z-20 preview-backdrop px-4 pt-2 pb-2.5 border-b border-white/[0.06]">
+      <!-- Raw 1200x630 Canvas -->
+      <div id="stageCanvas" class="rounded-xl overflow-hidden ring-1 ring-white/[0.12] shadow-2xl shadow-black/70 bg-zinc-950 cursor-pointer" title="Tap to expand">
         <canvas id="ogCanvas" width="1200" height="630"></canvas>
       </div>
 
-      <!-- X / Twitter Post Mockup -->
-      <div id="stageX" class="hidden bg-black rounded-2xl border border-zinc-800 p-3 space-y-2.5">
+      <!-- X Post Preview -->
+      <div id="stageX" class="hidden max-h-[38vh] overflow-y-auto no-scrollbar rounded-2xl bg-black border border-zinc-800 p-2.5 space-y-2">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 shrink-0"></div>
-          <div class="leading-tight min-w-0">
-            <div class="text-[12px] font-bold text-white truncate">Builder Feed</div>
-            <div class="text-[11px] text-zinc-500 truncate">@you · Just now</div>
-          </div>
+          <div class="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 shrink-0"></div>
+          <span class="text-[11.5px] font-bold text-white truncate">Builder Feed</span>
+          <span class="text-[11px] text-zinc-500 truncate">@you</span>
         </div>
-        <p class="text-[12.5px] text-zinc-200 leading-snug">Just shipped something clean. Preview link below 👇</p>
-        <div class="relative rounded-2xl overflow-hidden border border-zinc-800">
+        <div class="relative rounded-xl overflow-hidden border border-zinc-800">
           <img id="mockImgX" alt="X preview" class="w-full h-auto block" />
-          <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between pointer-events-none">
-            <span id="mockTitleX" class="max-w-[78%] truncate px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[11px] font-medium text-white">OGDesk</span>
-          </div>
+          <span id="mockTitleX" class="absolute bottom-2 left-2 max-w-[82%] truncate px-2 py-0.5 rounded bg-black/80 text-[10.5px] font-medium text-white">OGDesk</span>
         </div>
-        <div id="mockDomainX" class="text-[11px] text-zinc-500 -mt-1 truncate">From ogdesk.vercel.app</div>
+        <div id="mockDomainX" class="text-[10.5px] text-zinc-500 truncate">From ogdesk.vercel.app</div>
       </div>
 
-      <!-- WhatsApp Dark Bubble Mockup -->
-      <div id="stageWhatsapp" class="hidden bg-[#0B141A] rounded-2xl border border-white/[0.06] p-3 flex justify-end">
-        <div class="w-full max-w-[90%] rounded-2xl rounded-tr-sm bg-[#005C4B] p-1.5 shadow-md">
-          <div class="rounded-xl overflow-hidden bg-[#025144]">
+      <!-- WhatsApp Preview -->
+      <div id="stageWhatsapp" class="hidden max-h-[38vh] overflow-y-auto no-scrollbar rounded-2xl bg-[#0B141A] border border-white/[0.06] p-2.5 flex justify-end">
+        <div class="w-full max-w-[92%] rounded-xl rounded-tr-sm bg-[#005C4B] p-1">
+          <div class="rounded-lg overflow-hidden bg-[#025144]">
             <img id="mockImgWa" alt="WhatsApp preview" class="w-full h-auto block" />
-            <div class="px-2.5 py-2 space-y-0.5">
-              <div id="mockTitleWa" class="text-[12.5px] font-semibold text-white leading-tight line-clamp-2">OGDesk</div>
-              <div id="mockDescWa" class="text-[11px] text-emerald-100/75 leading-snug line-clamp-2">Description</div>
-              <div id="mockDomainWa" class="text-[10px] text-emerald-100/55 pt-0.5 truncate">ogdesk.vercel.app</div>
+            <div class="px-2.5 py-1.5 space-y-0.5">
+              <div id="mockTitleWa" class="text-[12px] font-semibold text-white leading-tight line-clamp-1">OGDesk</div>
+              <div id="mockDescWa" class="text-[10.5px] text-emerald-100/75 leading-snug line-clamp-2">Description</div>
+              <div id="mockDomainWa" class="text-[10px] text-emerald-100/55 truncate">ogdesk.vercel.app</div>
             </div>
           </div>
-          <div class="flex items-center justify-between px-1 pt-1.5">
-            <span id="mockUrlWa" class="text-[11px] text-[#53BDEB] underline truncate max-w-[82%]">https://ogdesk.vercel.app</span>
-            <span class="text-[9px] text-emerald-100/60 shrink-0">00:49</span>
+          <div class="flex items-center justify-between px-1.5 pt-1">
+            <span id="mockUrlWa" class="text-[10.5px] text-[#53BDEB] underline truncate max-w-[82%]">https://ogdesk.vercel.app</span>
+            <span class="text-[9px] text-emerald-100/60 shrink-0">00:56</span>
           </div>
         </div>
       </div>
 
-      <!-- Discord Embed Mockup -->
-      <div id="stageDiscord" class="hidden bg-[#313338] rounded-2xl p-3 border border-white/[0.05]">
-        <div id="mockAccentDc" class="bg-[#2B2D31] rounded-lg border-l-4 border-indigo-500 p-3 space-y-1.5">
+      <!-- Discord Preview -->
+      <div id="stageDiscord" class="hidden max-h-[38vh] overflow-y-auto no-scrollbar rounded-2xl bg-[#313338] border border-white/[0.05] p-2.5">
+        <div id="mockAccentDc" class="bg-[#2B2D31] rounded-md border-l-4 border-indigo-500 p-2.5 space-y-1">
           <div id="mockSiteDc" class="text-[10px] font-medium text-zinc-400">OGDesk</div>
-          <div id="mockTitleDc" class="text-[13px] font-semibold text-[#00A8FC] leading-snug">OGDesk</div>
-          <div id="mockDescDc" class="text-[11.5px] text-zinc-300 leading-snug line-clamp-2">Description</div>
-          <div class="rounded-md overflow-hidden mt-2">
+          <div id="mockTitleDc" class="text-[12.5px] font-semibold text-[#00A8FC] leading-snug line-clamp-1">OGDesk</div>
+          <div id="mockDescDc" class="text-[11px] text-zinc-300 leading-snug line-clamp-2">Description</div>
+          <div class="rounded overflow-hidden mt-1.5">
             <img id="mockImgDc" alt="Discord preview" class="w-full h-auto block" />
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Quick Presets Strip -->
-    <div id="presetBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5">
-      <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 shrink-0 pr-1">Presets</span>
-      <button type="button" data-preset="launch" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">App Launch</button>
-      <button type="button" data-preset="article" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">Essay / Post</button>
-      <button type="button" data-preset="portfolio" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">Portfolio</button>
-      <button type="button" data-preset="changelog" class="preset-btn shrink-0 px-3 py-1.5 rounded-full glass text-[11px] font-medium text-zinc-200 hover:bg-white/10 active:scale-95 transition">Release Note</button>
-    </div>
-
-    <!-- Inspector Panel Card -->
-    <section class="glass rounded-3xl overflow-hidden flex-1 flex flex-col">
-      <!-- Inspector Tabs -->
-      <nav id="inspectorTabs" class="grid grid-cols-4 border-b border-white/[0.08] bg-white/[0.015]">
-        <button type="button" data-tab="copy" class="insp-tab py-3 text-[12px] font-semibold text-white border-b-2 border-indigo-400 transition">Copy</button>
-        <button type="button" data-tab="style" class="insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition">Style</button>
-        <button type="button" data-tab="meta" class="insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition">Meta</button>
-        <button type="button" data-tab="export" class="insp-tab py-3 text-[12px] font-medium text-zinc-400 border-b-2 border-transparent hover:text-white transition">Export</button>
-      </nav>
-
-      <!-- Tab: Copy -->
-      <div id="panelCopy" class="p-4 space-y-3.5">
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label for="inBrand" class="block text-[11px] font-medium text-zinc-400 mb-1">Brand / Site</label>
-            <input id="inBrand" type="text" placeholder="OGDesk"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
-          <div>
-            <label for="inBadge" class="block text-[11px] font-medium text-zinc-400 mb-1">Pill Badge</label>
-            <input id="inBadge" type="text" placeholder="NEW RELEASE"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
+      <!-- Quiet Stage Controls Row -->
+      <div class="flex items-center justify-between gap-2 mt-2">
+        <div id="stageTabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <button type="button" data-stage="canvas" class="stage-tab px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-white transition shrink-0">Card</button>
+          <button type="button" data-stage="x" class="stage-tab px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-500 hover:text-zinc-200 transition shrink-0">X</button>
+          <button type="button" data-stage="whatsapp" class="stage-tab px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-500 hover:text-zinc-200 transition shrink-0">WhatsApp</button>
+          <button type="button" data-stage="discord" class="stage-tab px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-500 hover:text-zinc-200 transition shrink-0">Discord</button>
         </div>
 
-        <div>
-          <label for="inHeadline" class="block text-[11px] font-medium text-zinc-400 mb-1">Headline <span class="text-zinc-500">(auto-wraps cleanly)</span></label>
-          <textarea id="inHeadline" rows="2" placeholder="Design link previews that actually stand out."
-            class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 resize-none transition"></textarea>
-        </div>
-
-        <div>
-          <label for="inSubtitle" class="block text-[11px] font-medium text-zinc-400 mb-1">Subtitle</label>
-          <input id="inSubtitle" type="text" placeholder="Short description under the headline..."
-            class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label for="inAuthor" class="block text-[11px] font-medium text-zinc-400 mb-1">Author / Credit</label>
-            <input id="inAuthor" type="text" placeholder="by Igwe"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
-          <div>
-            <label for="inCta" class="block text-[11px] font-medium text-zinc-400 mb-1">Corner Chip</label>
-            <input id="inCta" type="text" placeholder="Explore →"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
-        </div>
-
-        <div id="metricRow" class="hidden grid grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.08]">
-          <div>
-            <label for="inMetricLabel" class="block text-[11px] font-medium text-zinc-400 mb-1">Side Card Label</label>
-            <input id="inMetricLabel" type="text" placeholder="EXPORT SPEC"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
-          <div>
-            <label for="inMetricValue" class="block text-[11px] font-medium text-zinc-400 mb-1">Side Card Stat</label>
-            <input id="inMetricValue" type="text" placeholder="1200×630"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="pinToggleBtn" type="button" aria-label="Toggle sticky preview" title="Pin preview while scrolling"
+            class="h-7 px-2 rounded-full text-[10px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-400/30 transition">
+            Pinned
+          </button>
+          <button id="expandPreviewBtn" type="button" aria-label="Expand preview"
+            class="h-7 w-7 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
         </div>
       </div>
+    </section>
 
-      <!-- Tab: Style -->
-      <div id="panelStyle" class="hidden p-4 space-y-4">
+    <!-- Open Underline Tab Bar (3 Focused Tabs) -->
+    <nav id="inspectorTabs" class="grid grid-cols-3 border-b border-white/[0.08] px-4">
+      <button type="button" data-tab="content" class="insp-tab py-3.5 text-[13px] font-semibold text-white border-b-2 border-white transition">Content</button>
+      <button type="button" data-tab="design" class="insp-tab py-3.5 text-[13px] font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-200 transition">Design</button>
+      <button type="button" data-tab="export" class="insp-tab py-3.5 text-[13px] font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-200 transition">Export</button>
+    </nav>
+
+    <!-- Editor Body (open, airy, no enclosing box) -->
+    <main class="flex-1 px-4 pt-5 pb-28">
+
+      <!-- Tab: Content -->
+      <div id="panelContent" class="space-y-4">
         <div>
-          <span class="block text-[11px] font-medium text-zinc-400 mb-2">Layout Template</span>
-          <div id="templateGrid" class="grid grid-cols-2 gap-2">
-            <button type="button" data-tpl="aura" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
-              <div class="text-[12px] font-semibold text-white">Aura Glow</div>
-              <div class="text-[10px] text-zinc-400 mt-0.5">Ambient studio hero</div>
-            </button>
-            <button type="button" data-tpl="split" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
-              <div class="text-[12px] font-semibold text-white">Editorial Split</div>
-              <div class="text-[10px] text-zinc-400 mt-0.5">Text + feature card</div>
-            </button>
-            <button type="button" data-tpl="editorial" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
-              <div class="text-[12px] font-semibold text-white">Minimal Poster</div>
-              <div class="text-[10px] text-zinc-400 mt-0.5">Clean centered type</div>
-            </button>
-            <button type="button" data-tpl="frame" class="tpl-btn p-2.5 rounded-2xl border text-left transition">
-              <div class="text-[12px] font-semibold text-white">App Frame</div>
-              <div class="text-[10px] text-zinc-400 mt-0.5">Browser card mockup</div>
-            </button>
-          </div>
+          <label for="inHeadline" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Headline</label>
+          <textarea id="inHeadline" rows="2" placeholder="Write a sharp headline..."
+            class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600 resize-none"></textarea>
         </div>
 
         <div>
-          <span class="block text-[11px] font-medium text-zinc-400 mb-2">Color Palette</span>
-          <div id="paletteGrid" class="grid grid-cols-3 gap-2">
-            <button type="button" data-pal="iris" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 shrink-0"></span>
-              <span class="text-[11px] font-medium text-white truncate">Iris</span>
-            </button>
-            <button type="button" data-pal="sunset" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 shrink-0"></span>
-              <span class="text-[11px] font-medium text-white truncate">Sunset</span>
-            </button>
-            <button type="button" data-pal="slate" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-sky-400 to-indigo-400 shrink-0"></span>
-              <span class="text-[11px] font-medium text-white truncate">Cobalt</span>
-            </button>
-            <button type="button" data-pal="sage" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-emerald-400 to-teal-400 shrink-0"></span>
-              <span class="text-[11px] font-medium text-white truncate">Sage</span>
-            </button>
-            <button type="button" data-pal="arctic" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-zinc-100 to-blue-400 shrink-0 border border-white/20"></span>
-              <span class="text-[11px] font-medium text-white truncate">Arctic</span>
-            </button>
-            <button type="button" data-pal="paper" class="pal-btn rounded-xl border p-2 flex items-center gap-2 transition">
-              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-100 to-amber-600 shrink-0 border border-white/20"></span>
-              <span class="text-[11px] font-medium text-white truncate">Paper</span>
-            </button>
+          <label for="inSubtitle" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Subtitle</label>
+          <textarea id="inSubtitle" rows="2" placeholder="One short sentence under your headline..."
+            class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600 resize-none"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inBrand" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Brand / Site</label>
+            <input id="inBrand" type="text" placeholder="OGDesk"
+              class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+          </div>
+          <div>
+            <label for="inBadge" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Badge</label>
+            <input id="inBadge" type="text" placeholder="NOW LIVE"
+              class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <span class="block text-[11px] font-medium text-zinc-400 mb-1.5">Typography</span>
-            <div id="fontBar" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/10">
-              <button type="button" data-font="sans" class="font-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Sans</button>
-              <button type="button" data-font="serif" class="font-btn py-1.5 rounded-lg text-[12px] font-serif transition">Serif</button>
-              <button type="button" data-font="mono" class="font-btn py-1.5 rounded-lg text-[10px] font-mono transition">Mono</button>
+            <label for="inAuthor" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Author</label>
+            <input id="inAuthor" type="text" placeholder="by Igwe"
+              class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+          </div>
+          <div>
+            <label for="inCta" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Action Label</label>
+            <input id="inCta" type="text" placeholder="Try Studio →"
+              class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+          </div>
+        </div>
+
+        <div id="metricRow" class="hidden grid grid-cols-2 gap-3 pt-4 border-t border-white/[0.08]">
+          <div>
+            <label for="inMetricLabel" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Card Label</label>
+            <input id="inMetricLabel" type="text" placeholder="FORMAT"
+              class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+          </div>
+          <div>
+            <label for="inMetricValue" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Card Value</label>
+            <input id="inMetricValue" type="text" placeholder="1200×630"
+              class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Design -->
+      <div id="panelDesign" class="hidden space-y-6">
+        <!-- Layouts with mini wireframe icons -->
+        <div>
+          <span class="block text-[12px] font-medium text-zinc-400 mb-2.5">Layout</span>
+          <div id="templateGrid" class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-tpl="aura" class="tpl-btn p-3 rounded-2xl border text-left transition space-y-2.5">
+              <svg class="w-full h-11 rounded-lg bg-zinc-950/70 border border-white/10" viewBox="0 0 120 60">
+                <rect x="8" y="8" width="12" height="12" rx="3" fill="#818CF8"/>
+                <rect x="24" y="11" width="26" height="5" rx="2" fill="#E4E4E7" opacity="0.6"/>
+                <rect x="88" y="10" width="24" height="8" rx="4" fill="#818CF8" opacity="0.35"/>
+                <rect x="8" y="28" width="76" height="7" rx="2" fill="#FFFFFF"/>
+                <rect x="8" y="39" width="52" height="5" rx="2" fill="#A1A1AA" opacity="0.5"/>
+                <rect x="88" y="47" width="24" height="7" rx="3.5" fill="#818CF8"/>
+              </svg>
+              <div class="text-[12.5px] font-semibold text-white">Aura Glow</div>
+            </button>
+
+            <button type="button" data-tpl="split" class="tpl-btn p-3 rounded-2xl border text-left transition space-y-2.5">
+              <svg class="w-full h-11 rounded-lg bg-zinc-950/70 border border-white/10" viewBox="0 0 120 60">
+                <rect x="8" y="10" width="24" height="7" rx="3.5" fill="#818CF8" opacity="0.4"/>
+                <rect x="8" y="23" width="58" height="7" rx="2" fill="#FFFFFF"/>
+                <rect x="8" y="34" width="46" height="5" rx="2" fill="#A1A1AA" opacity="0.5"/>
+                <rect x="74" y="8" width="38" height="44" rx="6" fill="#27272A"/>
+                <rect x="78" y="12" width="30" height="24" rx="4" fill="#818CF8" opacity="0.75"/>
+                <rect x="78" y="41" width="20" height="4" rx="2" fill="#E4E4E7" opacity="0.6"/>
+              </svg>
+              <div class="text-[12.5px] font-semibold text-white">Editorial Split</div>
+            </button>
+
+            <button type="button" data-tpl="editorial" class="tpl-btn p-3 rounded-2xl border text-left transition space-y-2.5">
+              <svg class="w-full h-11 rounded-lg bg-zinc-950/70 border border-white/10" viewBox="0 0 120 60">
+                <rect x="0" y="0" width="120" height="4" fill="#818CF8"/>
+                <rect x="46" y="12" width="28" height="7" rx="3.5" fill="#818CF8" opacity="0.35"/>
+                <rect x="20" y="26" width="80" height="7" rx="2" fill="#FFFFFF"/>
+                <rect x="30" y="37" width="60" height="5" rx="2" fill="#A1A1AA" opacity="0.5"/>
+                <line x1="12" y1="49" x2="108" y2="49" stroke="#3F3F46" stroke-width="1"/>
+              </svg>
+              <div class="text-[12.5px] font-semibold text-white">Minimal Poster</div>
+            </button>
+
+            <button type="button" data-tpl="frame" class="tpl-btn p-3 rounded-2xl border text-left transition space-y-2.5">
+              <svg class="w-full h-11 rounded-lg bg-zinc-950/70 border border-white/10" viewBox="0 0 120 60">
+                <rect x="12" y="8" width="96" height="44" rx="6" fill="#18181B" stroke="#3F3F46" stroke-width="1"/>
+                <line x1="12" y1="18" x2="108" y2="18" stroke="#3F3F46" stroke-width="1"/>
+                <circle cx="19" cy="13" r="1.5" fill="#F87171"/>
+                <circle cx="25" cy="13" r="1.5" fill="#FBBF24"/>
+                <circle cx="31" cy="13" r="1.5" fill="#34D399"/>
+                <rect x="20" y="27" width="62" height="6" rx="2" fill="#FFFFFF"/>
+                <rect x="20" y="37" width="44" height="4" rx="2" fill="#A1A1AA" opacity="0.5"/>
+              </svg>
+              <div class="text-[12.5px] font-semibold text-white">App Frame</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- True Color Swatch Cards -->
+        <div>
+          <span class="block text-[12px] font-medium text-zinc-400 mb-2.5">Palette</span>
+          <div id="paletteGrid" class="grid grid-cols-3 gap-2">
+            <button type="button" data-pal="iris" class="pal-btn rounded-xl border p-2.5 text-left transition bg-[#0D0D14]">
+              <div class="h-2.5 w-8 rounded-full bg-gradient-to-r from-indigo-500 to-purple-400 mb-2"></div>
+              <div class="text-[11.5px] font-semibold text-white">Iris</div>
+            </button>
+            <button type="button" data-pal="sunset" class="pal-btn rounded-xl border p-2.5 text-left transition bg-[#150C10]">
+              <div class="h-2.5 w-8 rounded-full bg-gradient-to-r from-orange-400 to-pink-500 mb-2"></div>
+              <div class="text-[11.5px] font-semibold text-white">Sunset</div>
+            </button>
+            <button type="button" data-pal="slate" class="pal-btn rounded-xl border p-2.5 text-left transition bg-[#0A101C]">
+              <div class="h-2.5 w-8 rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 mb-2"></div>
+              <div class="text-[11.5px] font-semibold text-white">Cobalt</div>
+            </button>
+            <button type="button" data-pal="sage" class="pal-btn rounded-xl border p-2.5 text-left transition bg-[#0A1310]">
+              <div class="h-2.5 w-8 rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 mb-2"></div>
+              <div class="text-[11.5px] font-semibold text-white">Sage</div>
+            </button>
+            <button type="button" data-pal="arctic" class="pal-btn rounded-xl border p-2.5 text-left transition bg-[#EEF2FF]">
+              <div class="h-2.5 w-8 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 mb-2"></div>
+              <div class="text-[11.5px] font-semibold text-slate-900">Arctic</div>
+            </button>
+            <button type="button" data-pal="paper" class="pal-btn rounded-xl border p-2.5 text-left transition bg-[#F6F0E4]">
+              <div class="h-2.5 w-8 rounded-full bg-gradient-to-r from-amber-700 to-orange-500 mb-2"></div>
+              <div class="text-[11.5px] font-semibold text-stone-900">Paper</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Typography & Background -->
+        <div class="space-y-4">
+          <div>
+            <span class="block text-[12px] font-medium text-zinc-400 mb-2">Font</span>
+            <div id="fontBar" class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+              <button type="button" data-font="sans" class="font-btn py-2 rounded-lg text-[12.5px] font-semibold transition">Sans</button>
+              <button type="button" data-font="serif" class="font-btn py-2 rounded-lg text-[14px] font-serif transition">Serif</button>
+              <button type="button" data-font="mono" class="font-btn py-2 rounded-lg text-[11.5px] font-mono transition">Mono</button>
             </div>
           </div>
 
           <div>
-            <span class="block text-[11px] font-medium text-zinc-400 mb-1.5">Texture</span>
-            <div id="bgBar" class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/10">
-              <button type="button" data-bg="orbs" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Orb</button>
-              <button type="button" data-bg="dots" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Dot</button>
-              <button type="button" data-bg="grid" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Grid</button>
-              <button type="button" data-bg="clean" class="bg-btn py-1.5 rounded-lg text-[10px] font-medium transition">Flat</button>
+            <span class="block text-[12px] font-medium text-zinc-400 mb-2">Backdrop</span>
+            <div id="bgBar" class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+              <button type="button" data-bg="orbs" class="bg-btn py-2 rounded-lg text-[12px] font-medium transition">Glow</button>
+              <button type="button" data-bg="dots" class="bg-btn py-2 rounded-lg text-[12px] font-medium transition">Dots</button>
+              <button type="button" data-bg="grid" class="bg-btn py-2 rounded-lg text-[12px] font-medium transition">Grid</button>
+              <button type="button" data-bg="clean" class="bg-btn py-2 rounded-lg text-[12px] font-medium transition">Flat</button>
             </div>
           </div>
         </div>
 
-        <!-- Optional Logo / Avatar Upload -->
-        <div class="flex items-center justify-between gap-3 rounded-2xl bg-zinc-900/80 border border-white/10 p-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div id="logoPreview" class="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-zinc-400 font-semibold">
-              LOGO
+        <!-- Logo / Feature Image Upload -->
+        <div class="flex items-center justify-between gap-3 pt-4 border-t border-white/[0.08]">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="logoPreview" class="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-zinc-500 font-semibold">
+              IMG
             </div>
             <div class="min-w-0">
-              <div class="text-[12px] font-medium text-white">Logo or Image</div>
-              <div id="logoStatus" class="text-[10px] text-zinc-400 truncate">Optional · stays on device</div>
+              <div class="text-[13px] font-semibold text-white">Logo or Image</div>
+              <div id="logoStatus" class="text-[11px] text-zinc-500 truncate">Optional · processed locally</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <label for="logoInput" class="cursor-pointer px-3 py-1.5 rounded-full bg-white text-zinc-950 text-[11px] font-semibold active:scale-95 transition">
+            <label for="logoInput" class="cursor-pointer px-3.5 py-2 rounded-full bg-white text-zinc-950 text-[12px] font-semibold active:scale-95 transition">
               Upload
             </label>
             <input id="logoInput" type="file" accept="image/*" class="hidden" />
-            <button id="clearLogoBtn" type="button" class="hidden px-2.5 py-1.5 rounded-full border border-white/15 text-[11px] text-zinc-300 hover:text-white">×</button>
+            <button id="clearLogoBtn" type="button" class="hidden h-8 w-8 rounded-full border border-white/15 text-[14px] text-zinc-300 hover:text-white flex items-center justify-center">×</button>
           </div>
         </div>
       </div>
 
-      <!-- Tab: Meta Tags -->
-      <div id="panelMeta" class="hidden p-4 space-y-3.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="inUrl" class="block text-[11px] font-medium text-zinc-400 mb-1">Canonical URL</label>
-            <input id="inUrl" type="url" placeholder="https://myapp.vercel.app"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
+      <!-- Tab: Export & Meta -->
+      <div id="panelExport" class="hidden space-y-5">
+        <!-- Image Export -->
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between">
+            <span class="text-[12px] font-medium text-zinc-400">Image Export · 1200×630</span>
+            <span id="expFileSize" class="text-[11px] font-mono text-indigo-300">Calculating…</span>
           </div>
-          <div>
-            <label for="inImgName" class="block text-[11px] font-medium text-zinc-400 mb-1">Image Filename</label>
-            <input id="inImgName" type="text" placeholder="og-image.png"
-              class="w-full rounded-xl bg-zinc-900/90 border border-white/10 px-3 py-2 text-white placeholder-zinc-500 transition" />
-          </div>
-        </div>
 
-        <div class="rounded-2xl bg-[#0D0D12] border border-white/[0.08] overflow-hidden">
-          <div class="flex items-center justify-between px-3 py-2 border-b border-white/[0.07]">
-            <span class="text-[10px] font-mono text-zinc-400">&lt;head&gt; HTML snippet</span>
-            <button id="copyMetaInlineBtn" type="button" class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200">Copy</button>
-          </div>
-          <pre id="metaCode" class="p-3 text-[11px] font-mono text-zinc-300 leading-relaxed overflow-x-auto max-h-52"></pre>
-        </div>
-      </div>
-
-      <!-- Tab: Export -->
-      <div id="panelExport" class="hidden p-4 space-y-3">
-        <div class="rounded-2xl bg-zinc-900/80 border border-white/10 p-3 flex items-center justify-between">
-          <div>
-            <div class="text-[12px] font-semibold text-white">Output Spec</div>
-            <div class="text-[11px] text-zinc-400">1200 × 630 px · 1.91:1 ratio</div>
-          </div>
-          <div id="expFileSize" class="text-[11px] font-mono text-indigo-300 text-right">Calculating…</div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <button id="expPngBtn" type="button" class="py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[12px] font-semibold shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition">
+          <button id="expPngBtn" type="button"
+            class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[13.5px] font-semibold active:scale-[0.98] transition">
             Download PNG
           </button>
-          <button id="expJpgBtn" type="button" class="py-3 rounded-2xl bg-white/[0.07] border border-white/10 text-white text-[12px] font-semibold hover:bg-white/10 active:scale-[0.98] transition">
-            Download JPG
-          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="expJpgBtn" type="button"
+              class="py-2.5 rounded-xl bg-white/[0.06] border border-white/[0.09] text-white text-[12.5px] font-medium hover:bg-white/10 active:scale-[0.98] transition">
+              Download JPG
+            </button>
+            <button id="expCopyImgBtn" type="button"
+              class="py-2.5 rounded-xl bg-white/[0.06] border border-white/[0.09] text-white text-[12.5px] font-medium hover:bg-white/10 active:scale-[0.98] transition">
+              Copy Image
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <button id="expCopyImgBtn" type="button" class="py-2.5 rounded-2xl border border-white/10 text-zinc-200 text-[12px] font-medium hover:bg-white/[0.06] active:scale-[0.98] transition">
-            Copy Image
-          </button>
-          <button id="expCopyMetaBtn" type="button" class="py-2.5 rounded-2xl border border-white/10 text-zinc-200 text-[12px] font-medium hover:bg-white/[0.06] active:scale-[0.98] transition">
-            Copy Meta Tags
-          </button>
-        </div>
+        <!-- HTML Meta Tags -->
+        <div class="pt-5 border-t border-white/[0.08] space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inUrl" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Site URL</label>
+              <input id="inUrl" type="url" placeholder="https://myapp.vercel.app"
+                class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+            </div>
+            <div>
+              <label for="inImgName" class="block text-[12px] font-medium text-zinc-400 mb-1.5">Filename</label>
+              <input id="inImgName" type="text" placeholder="og-image.png"
+                class="field w-full rounded-xl px-3.5 py-2.5 text-white placeholder-zinc-600" />
+            </div>
+          </div>
 
-        <p class="text-[11px] text-zinc-500 leading-relaxed pt-1">
-          Tip: Use <span class="text-zinc-300">JPG</span> if a preview file needs to stay lightweight for WhatsApp links; use <span class="text-zinc-300">PNG</span> for crisp flat graphics.
-        </p>
+          <div class="rounded-2xl bg-[#0F0F14] border border-white/[0.08] overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.07]">
+              <span class="text-[11px] font-mono text-zinc-400">&lt;head&gt; meta tags</span>
+              <button id="copyMetaInlineBtn" type="button" class="text-[12px] font-semibold text-indigo-300 hover:text-indigo-200">Copy HTML</button>
+            </div>
+            <pre id="metaCode" class="p-3.5 text-[11px] font-mono text-zinc-300 leading-relaxed overflow-x-auto max-h-56"></pre>
+          </div>
+        </div>
       </div>
-    </section>
 
-    <footer class="pt-4 pb-1 text-center text-[11px] text-zinc-500">
-      © Made by Igwe
-    </footer>
+      <footer class="pt-10 pb-2 text-center text-[11px] text-zinc-600">
+        © Made by Igwe
+      </footer>
+    </main>
   </div>
 
-  <!-- Sticky Mobile Action Dock -->
-  <div class="fixed bottom-0 inset-x-0 z-30 flex justify-center px-3.5 pb-3 pt-6 bg-gradient-to-t from-[#09090B] via-[#09090B]/95 to-transparent pointer-events-none">
-    <div class="w-full max-w-lg grid grid-cols-5 gap-2 pointer-events-auto">
+  <!-- Slim Bottom Action Bar -->
+  <div class="fixed bottom-0 inset-x-0 z-30 dock-scrim pt-6 px-4 flex justify-center pointer-events-none">
+    <div class="w-full max-w-lg grid grid-cols-5 gap-2.5 pointer-events-auto">
       <button id="quickPngBtn" type="button"
-        class="col-span-3 py-3 rounded-2xl bg-white text-zinc-950 text-[13px] font-bold shadow-xl shadow-black/60 active:scale-[0.98] transition flex items-center justify-center gap-2">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        class="col-span-3 h-11 rounded-2xl bg-white text-zinc-950 text-[13.5px] font-bold shadow-xl shadow-black/70 active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
           <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -403,13 +434,51 @@
         Export PNG
       </button>
       <button id="quickMetaBtn" type="button"
-        class="col-span-2 py-3 rounded-2xl glass text-white text-[13px] font-semibold hover:bg-white/10 active:scale-[0.98] transition">
+        class="col-span-2 h-11 rounded-2xl bg-zinc-900/95 border border-white/[0.12] text-white text-[13px] font-semibold hover:bg-zinc-800 active:scale-[0.98] transition">
         Copy Meta
       </button>
     </div>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Presets Bottom Sheet -->
+  <div id="presetsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-lg rounded-3xl bg-[#111116] border border-white/[0.1] p-4 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-[15px] font-bold text-white">Start from a preset</h2>
+        <button id="closePresetsBtn" type="button" class="px-3 py-1 rounded-full bg-white/[0.06] text-[12px] text-zinc-300 hover:text-white">Close</button>
+      </div>
+      <div id="presetGrid" class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-preset="launch" class="preset-card rounded-2xl border border-white/10 bg-[#09090B] p-3.5 text-left hover:border-indigo-400/60 transition space-y-2">
+          <div class="h-1.5 w-10 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+          <div class="text-[13px] font-semibold text-white">App Launch</div>
+          <div class="text-[11px] text-zinc-500">Dark glow hero</div>
+        </button>
+        <button type="button" data-preset="article" class="preset-card rounded-2xl border border-white/10 bg-[#F6F0E4] p-3.5 text-left hover:border-amber-600/60 transition space-y-2">
+          <div class="h-1.5 w-10 rounded-full bg-gradient-to-r from-amber-700 to-orange-500"></div>
+          <div class="text-[13px] font-semibold text-stone-900">Essay / Post</div>
+          <div class="text-[11px] text-stone-600">Warm serif poster</div>
+        </button>
+        <button type="button" data-preset="portfolio" class="preset-card rounded-2xl border border-white/10 bg-[#EEF2FF] p-3.5 text-left hover:border-blue-600/60 transition space-y-2">
+          <div class="h-1.5 w-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500"></div>
+          <div class="text-[13px] font-semibold text-slate-900">Portfolio</div>
+          <div class="text-[11px] text-slate-600">Light editorial split</div>
+        </button>
+        <button type="button" data-preset="changelog" class="preset-card rounded-2xl border border-white/10 bg-[#0A101C] p-3.5 text-left hover:border-sky-400/60 transition space-y-2">
+          <div class="h-1.5 w-10 rounded-full bg-gradient-to-r from-sky-400 to-indigo-400"></div>
+          <div class="text-[13px] font-semibold text-white">Release Note</div>
+          <div class="text-[11px] text-slate-400">Mono browser frame</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Preview Lightbox -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 gap-4">
+    <img id="lightboxImg" alt="Full preview" class="w-full max-w-4xl rounded-xl ring-1 ring-white/15 shadow-2xl" />
+    <button id="closeLightboxBtn" type="button" class="px-5 py-2 rounded-full bg-white text-zinc-950 text-[13px] font-semibold">Done</button>
+  </div>
+
+  <!-- Toast -->
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900 border border-white/15 text-[12px] font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-200 -translate-y-2"></div>
 
   <script src="app.js"></script>
