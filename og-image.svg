@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="glow1" cx="15%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="88%" cy="85%" r="46%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="100%" stop-color="#D8B4FE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base canvas & ambient lighting -->
+  <rect width="1200" height="630" fill="#09090B"/>
+  <rect width="1200" height="630" fill="url(#glow1)"/>
+  <rect width="1200" height="630" fill="url(#glow2)"/>
+
+  <!-- Outer glass frame -->
+  <rect x="38" y="38" width="1124" height="554" rx="28" fill="rgba(255,255,255,0.025)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+
+  <!-- Top bar: Icon + Brand + Pill -->
+  <rect x="88" y="82" width="46" height="46" rx="12" fill="url(#accent)"/>
+  <rect x="99" y="96" width="24" height="18" rx="3.5" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>
+  <circle cx="106.5" cy="103" r="2" fill="#FFFFFF"/>
+  <path d="M123 110l-6-6-10 10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="150" y="115" fill="#FAFAFA" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="700">OGDesk</text>
+
+  <rect x="916" y="86" width="196" height="38" rx="19" fill="rgba(129,140,248,0.18)" stroke="rgba(129,140,248,0.4)" stroke-width="1.5"/>
+  <text x="1014" y="111" text-anchor="middle" fill="#C7D2FE" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">1200×630 STUDIO</text>
+
+  <!-- Left column: Headline & subtitle -->
+  <text x="88" y="258" fill="#FAFAFA" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.2">Design link previews</text>
+  <text x="88" y="328" fill="url(#titleGrad)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.2">that stand out.</text>
+
+  <text x="88" y="394" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="400">Live X, WhatsApp &amp; Discord mockups with</text>
+  <text x="88" y="428" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="400">instant PNG/JPG &amp; meta tag export.</text>
+
+  <!-- Right column: Feature card preview -->
+  <rect x="738" y="156" width="374" height="304" rx="22" fill="#13131A" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <rect x="756" y="174" width="338" height="156" rx="14" fill="url(#accent)"/>
+  <circle cx="780" cy="198" r="5" fill="rgba(255,255,255,0.45)"/>
+  <circle cx="798" cy="198" r="5" fill="rgba(255,255,255,0.45)"/>
+  <circle cx="816" cy="198" r="5" fill="rgba(255,255,255,0.45)"/>
+  <text x="780" y="274" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="48" font-weight="800">1200×630</text>
+  <text x="780" y="306" fill="rgba(255,255,255,0.88)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6">PNG · JPG · META TAGS</text>
+
+  <text x="764" y="368" fill="#818CF8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">PREVIEW MODES</text>
+  <text x="764" y="400" fill="#FAFAFA" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="700">X · WhatsApp · Discord</text>
+  <text x="764" y="432" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="500">4 layouts · 6 palettes · 3 fonts</text>
+
+  <!-- Footer bar -->
+  <line x1="88" y1="496" x2="1112" y2="496" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+  <text x="88" y="544" fill="#71717A" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="600">dev-igwe.github.io/ogdesk  ·  by Igwe</text>
+
+  <rect x="914" y="516" width="198" height="44" rx="22" fill="url(#accent)"/>
+  <text x="1013" y="544" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="700">Open Studio →</text>
+</svg>
